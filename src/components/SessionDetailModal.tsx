@@ -168,7 +168,24 @@ export default function SessionDetailModal({ logId, onClose }: SessionDetailModa
                 </div>
                 <div className="bg-input-bg/50 p-4 rounded-2xl border border-card-border">
                   <p className="text-xs text-brand-sage uppercase tracking-wider mb-1">Durasi</p>
-                  <p className="font-semibold text-foreground">{data.session.durasi}</p>
+                  <p className="font-semibold text-foreground">
+                    {(() => {
+                      const durasiStr = data.session.durasi;
+                      if (!durasiStr) return "-";
+                      if (/^\d+:\d{2}:\d{2}$/.test(durasiStr)) {
+                        const parts = durasiStr.split(':');
+                        const hours = parseInt(parts[0], 10);
+                        const minutes = parseInt(parts[1], 10);
+                        const seconds = parseInt(parts[2], 10);
+                        const parts_text = [];
+                        if (hours > 0) parts_text.push(`${hours} Jam`);
+                        if (minutes > 0) parts_text.push(`${minutes} Menit`);
+                        if (seconds > 0 || (hours === 0 && minutes === 0)) parts_text.push(`${seconds} Detik`);
+                        return parts_text.join(' ');
+                      }
+                      return durasiStr;
+                    })()}
+                  </p>
                 </div>
                 <div className="bg-input-bg/50 p-4 rounded-2xl border border-card-border">
                   <p className="text-xs text-brand-sage uppercase tracking-wider mb-1">BBM Dihasilkan</p>

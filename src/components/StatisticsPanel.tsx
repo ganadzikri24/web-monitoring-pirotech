@@ -187,7 +187,22 @@ export default function StatisticsPanel() {
                           <div className="text-xs text-brand-sage flex items-center gap-2">
                             <span className="uppercase">Jenis: {batch.jenis_plastik === 'mix' ? 'Campuran' : (batch.jenis_plastik || '-')}</span>
                             <span className="w-1 h-1 rounded-full bg-card-border" />
-                            <span>Durasi: {batch.durasi || '-'}</span>
+                            <span>Durasi: {(() => {
+                              const durasiStr = batch.durasi;
+                              if (!durasiStr) return "-";
+                              if (/^\d+:\d{2}:\d{2}$/.test(durasiStr)) {
+                                const parts = durasiStr.split(':');
+                                const hours = parseInt(parts[0], 10);
+                                const minutes = parseInt(parts[1], 10);
+                                const seconds = parseInt(parts[2], 10);
+                                const parts_text = [];
+                                if (hours > 0) parts_text.push(`${hours} Jam`);
+                                if (minutes > 0) parts_text.push(`${minutes} Menit`);
+                                if (seconds > 0 || (hours === 0 && minutes === 0)) parts_text.push(`${seconds} Detik`);
+                                return parts_text.join(' ');
+                              }
+                              return durasiStr;
+                            })()}</span>
                           </div>
                         </div>
                         

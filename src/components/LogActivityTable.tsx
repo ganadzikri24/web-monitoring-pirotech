@@ -138,6 +138,24 @@ export default function LogActivityTable() {
     return tanggalStr.split('.')[0];
   };
 
+  const formatJamMenitDetik = (durasiStr?: string) => {
+    if (!durasiStr) return "-";
+    if (/^\d+:\d{2}:\d{2}$/.test(durasiStr)) {
+      const parts = durasiStr.split(':');
+      const hours = parseInt(parts[0], 10);
+      const minutes = parseInt(parts[1], 10);
+      const seconds = parseInt(parts[2], 10);
+      
+      const parts_text = [];
+      if (hours > 0) parts_text.push(`${hours} Jam`);
+      if (minutes > 0) parts_text.push(`${minutes} Menit`);
+      if (seconds > 0 || (hours === 0 && minutes === 0)) parts_text.push(`${seconds} Detik`);
+      
+      return parts_text.join(' ');
+    }
+    return durasiStr;
+  };
+
   return (
     <>
       <div className="bg-card-bg rounded-3xl shadow-sm border border-card-border overflow-hidden">
@@ -287,7 +305,7 @@ export default function LogActivityTable() {
                         Selesai
                       </span>
                     </td>
-                    <td className="px-6 py-4 font-mono text-xs">{row.durasi ?? '-'}</td>
+                    <td className="px-6 py-4 font-mono text-xs">{formatJamMenitDetik(row.durasi)}</td>
                   </tr>
                 ))
               ) : (
