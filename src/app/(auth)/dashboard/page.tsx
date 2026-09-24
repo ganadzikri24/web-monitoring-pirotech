@@ -5,24 +5,22 @@ import RealtimeChart from "@/components/RealtimeChart";
 import BuzzerControl from "@/components/BuzzerControl";
 import ProcessTimer from "@/components/overview/ProcessTimer";
 import { useEffect, useState, useRef } from "react";
-import { listenToMonitoring, MonitoringData, listenToConfig, ConfigData, getRunningFirebaseBatch } from "@/lib/firebaseUtils";
+import { listenToMonitoring, MonitoringData, listenToConfig, ConfigData, listenToRunningBatch } from "@/lib/firebaseUtils";
 import { useRole } from "@/lib/useRole";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Batch } from "@/lib/types";
 
 export default function DashboardPage() {
-  const [runningBatch, setRunningBatch] = useState<Batch | null>(null);
+  const [runningBatch, setRunningBatch] = useState<(Batch & { id: string; originalStartTs?: number }) | null>(null);
   const [monitoringData, setMonitoringData] = useState<MonitoringData | null>(null);
   const [config, setConfig] = useState<ConfigData>({ overheat_limit: 50, warning_percent: 90 });
   const [showWarning, setShowWarning] = useState(false);
 
   useEffect(() => {
-    const loadBatch = async () => {
-      const batch = await getRunningFirebaseBatch();
+    // Realtime listener untuk batch — otomatis sinkron kalau start dari app/web
+    const unsubscribeBatch = listenToRunningBatch((batch) => {
       setRunningBatch(batch);
-    };
-    loadBatch();
-    const batchInterval = setInterval(loadBatch, 5000);
+    });
     
     const unsubscribeConfig = listenToConfig((conf) => {
       if (conf) setConfig(conf);
@@ -33,7 +31,7 @@ export default function DashboardPage() {
     });
 
     return () => {
-      clearInterval(batchInterval);
+      unsubscribeBatch();
       unsubscribeConfig();
       unsubscribeData();
     };

@@ -143,7 +143,7 @@ export async function setBuzzerState(isOn: boolean) {
 // LOGIC BATCH (LOG AKTIVITAS) DI FIREBASE
 // ============================================
 
-export async function getRunningFirebaseBatch(): Promise<(Batch & { id: string }) | null> {
+export async function getRunningFirebaseBatch(): Promise<(Batch & { id: string; originalStartTs?: number }) | null> {
   const batchesRef = query(ref(db, 'batches'), orderByChild('status'), equalTo('running'));
   const snap1 = await get(batchesRef);
   if (snap1.exists()) {
@@ -162,14 +162,48 @@ export async function getRunningFirebaseBatch(): Promise<(Batch & { id: string }
   return null;
 }
 
-export async function startFirebaseBatch(weight: number, type: string, userId: string): Promise<Batch & { id: string }> {
+/**
+ * Realtime listener untuk batch yang sedang berjalan atau paused.
+ * Mendengarkan perubahan di /batches secara realtime, bukan polling.
+ */
+export function listenToRunningBatch(callback: (batch: (Batch & { id: string; originalStartTs?: number }) | null) => void) {
+  const batchesRef = ref(db, 'batches');
+  
+  const unsubscribe = onValue(batchesRef, (snapshot) => {
+    if (!snapshot.exists()) {
+      callback(null);
+      return;
+    }
+    
+    const allBatches = snapshot.val();
+    // Cari batch yang running atau paused
+    for (const id of Object.keys(allBatches)) {
+      const b = allBatches[id];
+      if (b.status === 'running' || b.status === 'paused') {
+        callback({ ...b, id });
+        return;
+      }
+    }
+    callback(null);
+  }, (error) => {
+    console.error("Error listening to batches:", error);
+    callback(null);
+  });
+  
+  return unsubscribe;
+}
+
+export async function startFirebaseBatch(weight: number, type: string, userId: string): Promise<Batch & { id: string; originalStartTs?: number }> {
+  // Cek ulang apakah sudah ada batch yang berjalan
   const existingBatch = await getRunningFirebaseBatch();
   if (existingBatch) {
-    throw new Error("Pembakaran sudah dimulai!");
+    throw new Error("Pembakaran sudah berjalan! Tidak bisa memulai pembakaran baru.");
   }
 
-  const newBatch: Batch = {
-    startTs: Date.now(),
+  const now = Date.now();
+  const newBatch: any = {
+    startTs: now,
+    originalStartTs: now, // Simpan waktu asli pertama kali dimulai (tidak pernah berubah)
     wasteKg: weight,
     plasticType: type,
     status: "running",
@@ -203,6 +237,7 @@ export async function resumeFirebaseBatch(batchId: string): Promise<boolean> {
       status: "running",
       startTs: Date.now(), 
       pausedAt: null,
+      // originalStartTs tetap tidak diubah
     });
     return true;
   } catch (e) {
@@ -219,7 +254,7 @@ function formatDuration(ms: number) {
   return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 }
 
-export async function stopFirebaseBatch(batchId: string, currentAccumulatedMs: number, fuelLiters: number, weightKg: number, type: string, startTs?: number): Promise<boolean> {
+export async function stopFirebaseBatch(batchId: string, currentAccumulatedMs: number, fuelLiters: number, weightKg: number, type: string, originalStartTs?: number): Promise<boolean> {
   try {
     // 1. Update status batch yang berjalan menjadi completed
     await update(ref(db, `batches/${batchId}`), {
@@ -232,39 +267,45 @@ export async function stopFirebaseBatch(batchId: string, currentAccumulatedMs: n
     let suhu_avg = 0;
     let suhu_max = 0;
 
-    if (startTs) {
-      const PUSH_CHARS = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
-      const genPushId = (ts: number) => {
-        let now = ts;
-        let timeStampChars = new Array(8);
-        for (let i = 7; i >= 0; i--) {
-          timeStampChars[i] = PUSH_CHARS.charAt(now % 64);
-          now = Math.floor(now / 64);
-        }
-        return timeStampChars.join('') + '000000000000';
-      };
-
-      const startId = genPushId(startTs);
-      const endId = genPushId(Date.now());
-      const sensorRef = query(ref(db, 'sensor_data'), orderByKey(), startAt(startId), endAt(endId));
-
-      const snap = await get(sensorRef);
-      if (snap.exists()) {
-        const data = snap.val();
-        let sum = 0;
-        let count = 0;
-        let max = 0;
-        Object.values(data).forEach((reading: any) => {
-          if (reading && typeof reading.temperature_c === 'number') {
-            sum += reading.temperature_c;
-            count++;
-            if (reading.temperature_c > max) max = reading.temperature_c;
+    // Gunakan originalStartTs (waktu pertama kali start, bukan startTs yang di-reset saat resume)
+    const queryStartTs = originalStartTs || 0;
+    if (queryStartTs > 0) {
+      try {
+        const LOCAL_PUSH_CHARS = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+        const genPushId = (ts: number) => {
+          let t = ts;
+          const timeStampChars = new Array(8);
+          for (let i = 7; i >= 0; i--) {
+            timeStampChars[i] = LOCAL_PUSH_CHARS.charAt(t % 64);
+            t = Math.floor(t / 64);
           }
-        });
-        if (count > 0) {
-          suhu_avg = sum / count;
-          suhu_max = max;
+          return timeStampChars.join('') + '000000000000';
+        };
+
+        const startId = genPushId(queryStartTs);
+        const endId = genPushId(Date.now());
+        const sensorRef = query(ref(db, 'sensor_data'), orderByKey(), startAt(startId), endAt(endId));
+
+        const snap = await get(sensorRef);
+        if (snap.exists()) {
+          const data = snap.val();
+          let sum = 0;
+          let count = 0;
+          let max = 0;
+          Object.values(data).forEach((reading: any) => {
+            if (reading && typeof reading.temperature_c === 'number') {
+              sum += reading.temperature_c;
+              count++;
+              if (reading.temperature_c > max) max = reading.temperature_c;
+            }
+          });
+          if (count > 0) {
+            suhu_avg = Math.round((sum / count) * 10) / 10;
+            suhu_max = Math.round(max * 10) / 10;
+          }
         }
+      } catch (sensorErr) {
+        console.error("Error querying sensor data for suhu avg/max:", sensorErr);
       }
     }
 

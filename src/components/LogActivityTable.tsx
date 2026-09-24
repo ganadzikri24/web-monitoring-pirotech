@@ -278,7 +278,7 @@ export default function LogActivityTable() {
                       {row.bbm_liter ? Number(row.bbm_liter).toFixed(2) : '-'}
                     </td>
                     <td className="px-6 py-4 text-brand-green700 font-bold">
-                      {row.suhu_avg !== undefined && row.suhu_max !== undefined 
+                      {(row.suhu_avg !== undefined && row.suhu_max !== undefined && (Number(row.suhu_avg) > 0 || Number(row.suhu_max) > 0))
                         ? `${Number(row.suhu_avg).toFixed(1)} / ${Number(row.suhu_max).toFixed(1)}` 
                         : '-'}
                     </td>

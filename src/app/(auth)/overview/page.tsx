@@ -8,9 +8,8 @@ import StartProcessButton from "@/components/overview/StartProcessButton";
 import ProcessTimer from "@/components/overview/ProcessTimer";
 import PyrolysisProcessAnimation from "@/components/overview/PyrolysisProcessAnimation";
 import { calculateEstimatedYield } from "@/lib/calculations";
-import { getRunningBatch, startNewBatch, pauseBatch, resumeBatch, stopBatch } from "@/lib/mockData";
 import { 
-  getRunningFirebaseBatch, 
+  listenToRunningBatch,
   startFirebaseBatch, 
   pauseFirebaseBatch, 
   resumeFirebaseBatch, 
@@ -22,23 +21,20 @@ import type { Batch } from "@/lib/types";
 export default function OverviewPage() {
   const [weight, setWeight] = useState("");
   const [type, setType] = useState("");
-  // Note: For firebase batches, we might have an 'id' attached to it
-  const [batch, setBatch] = useState<(Batch & { id?: string }) | null>(null);
-
-
+  const [batch, setBatch] = useState<(Batch & { id?: string; originalStartTs?: number }) | null>(null);
+  const [isStarting, setIsStarting] = useState(false);
 
   useEffect(() => {
-    const loadBatch = async () => {
-      const fb = await getRunningFirebaseBatch();
+    // Realtime listener — otomatis sinkron saat batch dimulai dari web atau app
+    const unsubscribe = listenToRunningBatch((fb) => {
       setBatch(fb);
-    };
-    loadBatch();
-    const interval = setInterval(loadBatch, 5000);
-    return () => clearInterval(interval);
+    });
+    return () => unsubscribe();
   }, []);
 
   const handleStart = async () => {
     try {
+      setIsStarting(true);
       const numWeight = parseFloat(weight);
       if (!numWeight || !type) return;
       
@@ -53,8 +49,10 @@ export default function OverviewPage() {
         "all"
       );
     } catch (err: any) {
-      alert("Gagal memulai pembakaran: " + (err.message || "Pastikan Firebase Rules mengizinkan write ke /batches"));
+      alert(err.message || "Gagal memulai pembakaran.");
       console.error(err);
+    } finally {
+      setIsStarting(false);
     }
   };
 
@@ -66,11 +64,10 @@ export default function OverviewPage() {
         const totalAccumulated = currentMs + additionalMs;
         
         const success = await pauseFirebaseBatch(batch.id, totalAccumulated);
-        if (success) {
-          setBatch({ ...batch, status: "paused", pausedAt: Date.now(), accumulatedMs: totalAccumulated });
-        } else {
+        if (!success) {
           alert("Gagal menjeda pembakaran. Periksa koneksi/aturan Firebase.");
         }
+        // State akan otomatis ter-update dari realtime listener
       }
     } catch (err: any) {
       alert("Gagal menjeda pembakaran: " + err.message);
@@ -81,11 +78,10 @@ export default function OverviewPage() {
     try {
       if (batch && batch.id) {
         const success = await resumeFirebaseBatch(batch.id);
-        if (success) {
-          setBatch({ ...batch, status: "running", startTs: Date.now(), pausedAt: undefined });
-        } else {
+        if (!success) {
           alert("Gagal melanjutkan pembakaran. Periksa koneksi/aturan Firebase.");
         }
+        // State akan otomatis ter-update dari realtime listener
       }
     } catch (err: any) {
       alert("Gagal melanjutkan pembakaran: " + err.message);
@@ -104,9 +100,11 @@ export default function OverviewPage() {
         const t = batch.plasticType || "mix";
         const { fuelLiters } = calculateEstimatedYield(numWeight, t);
 
-        const success = await stopFirebaseBatch(batch.id, totalAccumulated, fuelLiters, numWeight, t, batch.startTs);
+        // Gunakan originalStartTs agar query sensor data mencakup seluruh durasi pembakaran
+        const origStart = (batch as any).originalStartTs || batch.startTs;
+        const success = await stopFirebaseBatch(batch.id, totalAccumulated, fuelLiters, numWeight, t, origStart);
         if (success) {
-          setBatch(null);
+          // State akan otomatis ter-update dari realtime listener (batch = null)
           // Trigger notifikasi stop
           pushNotification(
             "Pembakaran Selesai",
@@ -161,7 +159,7 @@ export default function OverviewPage() {
             onPause={handlePause}
             onResume={handleResume}
             onStop={handleStop}
-            disabled={isActive || !isValidInput}
+            disabled={isActive || !isValidInput || isStarting}
             isProcessing={isRunning}
             isPaused={isPaused}
             isValidInput={isValidInput}
