@@ -22,6 +22,7 @@ export default function DashboardPage() {
       setRunningBatch(batch);
     };
     loadBatch();
+    const batchInterval = setInterval(loadBatch, 5000);
     
     const unsubscribeConfig = listenToConfig((conf) => {
       if (conf) setConfig(conf);
@@ -32,6 +33,7 @@ export default function DashboardPage() {
     });
 
     return () => {
+      clearInterval(batchInterval);
       unsubscribeConfig();
       unsubscribeData();
     };

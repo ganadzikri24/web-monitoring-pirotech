@@ -104,7 +104,7 @@ export default function OverviewPage() {
         const t = batch.plasticType || "mix";
         const { fuelLiters } = calculateEstimatedYield(numWeight, t);
 
-        const success = await stopFirebaseBatch(batch.id, totalAccumulated, fuelLiters, numWeight, t);
+        const success = await stopFirebaseBatch(batch.id, totalAccumulated, fuelLiters, numWeight, t, batch.startTs);
         if (success) {
           setBatch(null);
           // Trigger notifikasi stop

@@ -277,7 +277,11 @@ export default function LogActivityTable() {
                     <td className="px-6 py-4 text-brand-green700 font-bold">
                       {row.bbm_liter ? Number(row.bbm_liter).toFixed(2) : '-'}
                     </td>
-                    <td className="px-6 py-4">-</td>
+                    <td className="px-6 py-4 text-brand-green700 font-bold">
+                      {row.suhu_avg !== undefined && row.suhu_max !== undefined 
+                        ? `${Number(row.suhu_avg).toFixed(1)} / ${Number(row.suhu_max).toFixed(1)}` 
+                        : '-'}
+                    </td>
                     <td className="px-6 py-4">
                       <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-brand-green50 text-brand-green">
                         Selesai

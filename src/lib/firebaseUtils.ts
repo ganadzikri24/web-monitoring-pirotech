@@ -1,4 +1,4 @@
-import { ref, onValue, set, update, push, query, limitToLast, get, orderByChild, equalTo } from "firebase/database";
+import { ref, onValue, set, update, push, query, limitToLast, get, orderByChild, equalTo, orderByKey, startAt, endAt } from "firebase/database";
 import { db } from "./firebase";
 import type { Batch } from "./types";
 
@@ -163,6 +163,11 @@ export async function getRunningFirebaseBatch(): Promise<(Batch & { id: string }
 }
 
 export async function startFirebaseBatch(weight: number, type: string, userId: string): Promise<Batch & { id: string }> {
+  const existingBatch = await getRunningFirebaseBatch();
+  if (existingBatch) {
+    throw new Error("Pembakaran sudah dimulai!");
+  }
+
   const newBatch: Batch = {
     startTs: Date.now(),
     wasteKg: weight,
@@ -214,7 +219,7 @@ function formatDuration(ms: number) {
   return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 }
 
-export async function stopFirebaseBatch(batchId: string, currentAccumulatedMs: number, fuelLiters: number, weightKg: number, type: string): Promise<boolean> {
+export async function stopFirebaseBatch(batchId: string, currentAccumulatedMs: number, fuelLiters: number, weightKg: number, type: string, startTs?: number): Promise<boolean> {
   try {
     // 1. Update status batch yang berjalan menjadi completed
     await update(ref(db, `batches/${batchId}`), {
@@ -224,6 +229,45 @@ export async function stopFirebaseBatch(batchId: string, currentAccumulatedMs: n
       fuelLiters: fuelLiters,
     });
     
+    let suhu_avg = 0;
+    let suhu_max = 0;
+
+    if (startTs) {
+      const PUSH_CHARS = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+      const genPushId = (ts: number) => {
+        let now = ts;
+        let timeStampChars = new Array(8);
+        for (let i = 7; i >= 0; i--) {
+          timeStampChars[i] = PUSH_CHARS.charAt(now % 64);
+          now = Math.floor(now / 64);
+        }
+        return timeStampChars.join('') + '000000000000';
+      };
+
+      const startId = genPushId(startTs);
+      const endId = genPushId(Date.now());
+      const sensorRef = query(ref(db, 'sensor_data'), orderByKey(), startAt(startId), endAt(endId));
+
+      const snap = await get(sensorRef);
+      if (snap.exists()) {
+        const data = snap.val();
+        let sum = 0;
+        let count = 0;
+        let max = 0;
+        Object.values(data).forEach((reading: any) => {
+          if (reading && typeof reading.temperature_c === 'number') {
+            sum += reading.temperature_c;
+            count++;
+            if (reading.temperature_c > max) max = reading.temperature_c;
+          }
+        });
+        if (count > 0) {
+          suhu_avg = sum / count;
+          suhu_max = max;
+        }
+      }
+    }
+
     // 2. Simpan hasil akhir ke log_activity dengan zona waktu WIB (UTC+7)
     const now = new Date();
     const wibTime = new Date(now.getTime() + (7 * 60 * 60 * 1000));
@@ -246,7 +290,9 @@ export async function stopFirebaseBatch(batchId: string, currentAccumulatedMs: n
       berat_kg: weightKg,
       jenis_plastik: jenisPlastikStr,
       bbm_liter: fuelLiters,
-      durasi: formatDuration(currentAccumulatedMs)
+      durasi: formatDuration(currentAccumulatedMs),
+      suhu_avg,
+      suhu_max
     };
     
     const logRef = push(ref(db, 'log_activity'));
