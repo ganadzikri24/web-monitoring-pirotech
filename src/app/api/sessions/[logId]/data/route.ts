@@ -29,9 +29,6 @@ interface DownsampledMinute {
   avgTemp: number;
   minTemp: number;
   maxTemp: number;
-  avgPressure: number | null;
-  minPressure: number | null;
-  maxPressure: number | null;
   count: number;
 }
 
@@ -40,7 +37,6 @@ interface RawRow {
   timestampMs: number;
   timeLabel: string; // "HH:MM:SS" dalam WIB
   temperature_c: number;
-  pressure_bar: number | null;
   status: string;
   device_id: string;
 }
@@ -141,7 +137,7 @@ export async function GET(
     // Map: menit-ke-N → array nilai
     const minuteGroups = new Map<
       number,
-      { temps: number[]; pressures: number[]; ts: number }
+      { temps: number[]; ts: number }
     >();
 
     for (const [key, entry] of Object.entries(rawData)) {
@@ -156,19 +152,15 @@ export async function GET(
         timestampMs: tsMs,
         timeLabel: toWIBLabel(tsMs, "HH:MM:SS"),
         temperature_c: entry.temperature_c,
-        pressure_bar: entry.pressure_bar ?? null,
         status: entry.status,
         device_id: entry.device_id,
       });
 
       if (!minuteGroups.has(relMinute)) {
-        minuteGroups.set(relMinute, { temps: [], pressures: [], ts: tsMs });
+        minuteGroups.set(relMinute, { temps: [], ts: tsMs });
       }
       const group = minuteGroups.get(relMinute)!;
       group.temps.push(entry.temperature_c);
-      if (entry.pressure_bar !== undefined) {
-        group.pressures.push(entry.pressure_bar);
-      }
     }
 
     // Urutkan raw berdasarkan timestamp
@@ -180,7 +172,6 @@ export async function GET(
 
     for (const relMinute of sortedMinutes) {
       const group = minuteGroups.get(relMinute)!;
-      const hasPressure = group.pressures.length > 0;
 
       downsampled.push({
         minuteLabel: toWIBLabel(group.ts, "HH:MM"),
@@ -188,9 +179,6 @@ export async function GET(
         avgTemp: avg(group.temps),
         minTemp: Math.min(...group.temps),
         maxTemp: Math.max(...group.temps),
-        avgPressure: hasPressure ? avg(group.pressures) : null,
-        minPressure: hasPressure ? Math.min(...group.pressures) : null,
-        maxPressure: hasPressure ? Math.max(...group.pressures) : null,
         count: group.temps.length,
       });
     }

@@ -327,7 +327,9 @@ export async function stopFirebaseBatch(batchId: string, currentAccumulatedMs: n
     const jenisPlastikStr = plasticNames[type] || type.toUpperCase();
     
     const logData = {
-      tanggal: tanggalStr,
+      tanggal: tanggalStr,         // waktu selesai (WIB), untuk display
+      startTs: queryStartTs,       // waktu mulai (UTC ms) — untuk query sensor_data
+      endTs: Date.now(),           // waktu selesai (UTC ms) — untuk query sensor_data
       berat_kg: weightKg,
       jenis_plastik: jenisPlastikStr,
       bbm_liter: fuelLiters,

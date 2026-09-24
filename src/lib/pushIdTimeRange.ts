@@ -59,13 +59,17 @@ export function pushKeyToTimestamp(pushKey: string): number {
 }
 
 export interface LogActivityEntry {
-  tanggal: string;  // "YYYY-MM-DD HH:MM:SS.ffffff" (WIB / UTC+7)
+  tanggal: string;  // "YYYY-MM-DD HH:MM:SS" (WIB / UTC+7) — waktu selesai, untuk display
+  startTs?: number; // UTC ms epoch — waktu mulai pembakaran (tersedia di log baru)
+  endTs?: number;   // UTC ms epoch — waktu selesai pembakaran (tersedia di log baru)
   durasi: string;   // "HH:MM:SS"
   jenis_plastik?: string;
   berat_kg?: number;
   bbm_liter?: number;
   residu_kg?: number;
   yield_persen?: number;
+  suhu_avg?: number;
+  suhu_max?: number;
 }
 
 /**
@@ -114,6 +118,10 @@ export interface TimeRangeBounds {
  * Fungsi utama: menghitung startKey & endKey berdasarkan
  * data satu entry log_activity.
  *
+ * Prioritas:
+ * 1. Gunakan startTs & endTs jika tersedia (log baru) — paling akurat
+ * 2. Fallback: hitung dari tanggal (waktu selesai) dikurangi durasi
+ *
  * Tambahkan buffer ±5 detik untuk toleransi clock skew / delay jaringan ESP32.
  */
 export function getTimeRangeBoundsFromLogActivity(
@@ -121,9 +129,20 @@ export function getTimeRangeBoundsFromLogActivity(
 ): TimeRangeBounds {
   const BUFFER_MS = 5_000; // 5 detik
 
-  const startMs = parseTanggalToUTCMs(entry.tanggal) - BUFFER_MS;
-  const durasiMs = parseDurasiToMs(entry.durasi);
-  const endMs = startMs + durasiMs + BUFFER_MS * 2;
+  let startMs: number;
+  let endMs: number;
+
+  if (entry.startTs && entry.startTs > 0) {
+    // Log baru: gunakan startTs & endTs langsung (paling akurat)
+    startMs = entry.startTs - BUFFER_MS;
+    endMs = (entry.endTs ?? (entry.startTs + parseDurasiToMs(entry.durasi))) + BUFFER_MS;
+  } else {
+    // Fallback untuk log lama: tanggal adalah waktu SELESAI, hitung mundur dari sana
+    const endTsFromTanggal = parseTanggalToUTCMs(entry.tanggal);
+    const durasiMs = parseDurasiToMs(entry.durasi);
+    startMs = endTsFromTanggal - durasiMs - BUFFER_MS;
+    endMs = endTsFromTanggal + BUFFER_MS;
+  }
 
   return {
     startKey: timestampToStartKey(startMs),

@@ -67,12 +67,11 @@ export default function SessionDetailModal({ logId, onClose }: SessionDetailModa
     if (!data || !data.raw || data.raw.length === 0) return;
 
     // Build CSV string
-    const headers = ["timestamp_key", "time_wib", "temperature_c", "pressure_bar", "status", "device_id"];
+    const headers = ["timestamp_key", "time_wib", "temperature_c", "status", "device_id"];
     const rows = data.raw.map((r: any) => [
       r.key,
       r.timeLabel,
       r.temperature_c,
-      r.pressure_bar !== null ? r.pressure_bar : "",
       r.status,
       r.device_id
     ]);
@@ -95,14 +94,13 @@ export default function SessionDetailModal({ logId, onClose }: SessionDetailModa
   const handleExportDownsampledCSV = () => {
     if (!data || !data.downsampled || data.downsampled.length === 0) return;
 
-    const headers = ["minute_label", "relative_minute", "avg_temp", "min_temp", "max_temp", "avg_pressure", "count"];
+    const headers = ["minute_label", "relative_minute", "avg_temp", "min_temp", "max_temp", "count"];
     const rows = data.downsampled.map((r: any) => [
       r.minuteLabel,
       r.relativeMinute,
       r.avgTemp,
       r.minTemp,
       r.maxTemp,
-      r.avgPressure !== null ? r.avgPressure : "",
       r.count
     ]);
 
