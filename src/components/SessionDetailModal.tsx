@@ -78,7 +78,14 @@ export default function SessionDetailModal({ logId, onClose }: SessionDetailModa
 
     const csvContent = [
       headers.join(","),
-      ...rows.map((row: any[]) => row.map(cell => `"${cell}"`).join(","))
+      ...rows.map((row: any[]) => row.map(cell => {
+        // Cegah Excel menganggap string berawalan '-' atau '=' sebagai formula (menghindari #NAME?)
+        const strCell = String(cell);
+        if (strCell.startsWith('-') || strCell.startsWith('=') || strCell.startsWith('+') || strCell.startsWith('@')) {
+          return `"'${strCell}"`;
+        }
+        return `"${strCell}"`;
+      }).join(","))
     ].join("\n");
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
