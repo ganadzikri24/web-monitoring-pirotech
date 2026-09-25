@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import nextDynamic from "next/dynamic";
 import { useRole } from "@/lib/useRole";
 
@@ -10,24 +10,33 @@ export const dynamic = "force-dynamic";
 const Sidebar = nextDynamic(() => import("@/components/Sidebar"), { ssr: false });
 const Topbar = nextDynamic(() => import("@/components/Topbar"), { ssr: false });
 
-export default function AuthLayout({
+export default function MonitoringLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+  const isLoginPage = pathname === "/login";
+
   const { role, loading } = useRole();
   const router = useRouter();
 
   useEffect(() => {
-    // Existing Firebase Auth logic check
+    // Skip auth redirect for login page
+    if (isLoginPage) return;
     if (!loading && role === null) {
       router.push("/login");
     }
-  }, [role, loading, router]);
+  }, [role, loading, router, isLoginPage]);
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Optionally show a loading spinner while checking auth
+  // Login page renders without sidebar/topbar/auth
+  if (isLoginPage) {
+    return <>{children}</>;
+  }
+
+  // Show loading spinner while checking auth
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-app-bg">
@@ -54,3 +63,4 @@ export default function AuthLayout({
     </div>
   );
 }
+

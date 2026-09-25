@@ -16,6 +16,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Logo from "./Logo";
 import { auth } from "@/lib/firebase";
 import { signOut } from "firebase/auth";
+import { getLandingUrl } from "@/lib/urls";
 
 const menuItems = [
   { href: "/overview", label: "Overview", icon: LayoutDashboard },
@@ -110,7 +111,7 @@ export default function Sidebar({ isOpen = false, setIsOpen = (o: boolean) => {}
           onClick={async () => {
             try {
               await signOut(auth);
-              window.location.href = "/";
+              window.location.href = getLandingUrl("/");
             } catch (error) {
               console.error("Gagal logout:", error);
             }

@@ -8,6 +8,7 @@ import { motion } from "framer-motion";
 import Logo from "@/components/Logo";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { getLandingUrl } from "@/lib/urls";
 
 export default function LoginPage() {
   const [loading, setLoading] = useState(false);
@@ -72,9 +73,9 @@ export default function LoginPage() {
 
         <div className="relative z-10 flex flex-col justify-center px-16 text-white">
           <div className="mb-8">
-            <Link href="/">
+            <a href={getLandingUrl("/")}>
               <Logo size="lg" className="brightness-0 invert" />
-            </Link>
+            </a>
           </div>
 
           <h2 className="text-4xl font-extrabold leading-tight mb-4 tracking-tight">
@@ -115,12 +116,12 @@ export default function LoginPage() {
         >
           {/* Back Button */}
           <div className="flex justify-center mb-8">
-            <Link
-              href="/"
+            <a
+              href={getLandingUrl("/")}
               className="inline-flex items-center justify-center gap-2 text-brand-green hover:text-brand-green700 transition-colors font-bold text-sm bg-brand-green50/50 hover:bg-brand-green50 px-5 py-2.5 rounded-full border border-brand-green/20 shadow-sm"
             >
               <ArrowLeft className="w-4 h-4" /> Kembali ke Web Utama
-            </Link>
+            </a>
           </div>
           <div className="text-center mb-10">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-brand-green50 text-brand-green mb-6 shadow-sm">
