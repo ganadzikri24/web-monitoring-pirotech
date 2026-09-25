@@ -75,9 +75,10 @@ export default function Navbar() {
                   {item.label}
                   {isActive && (
                     <motion.div
-                      layoutId="navbar-indicator"
+                      initial={{ opacity: 0, scaleX: 0 }}
+                      animate={{ opacity: 1, scaleX: 1 }}
+                      transition={{ duration: 0.2 }}
                       className="absolute bottom-0 left-1/2 -translate-x-1/2 w-6 h-0.5 bg-brand-green rounded-full"
-                      transition={{ type: "spring", bounce: 0, duration: 0.3 }}
                     />
                   )}
                 </Link>
