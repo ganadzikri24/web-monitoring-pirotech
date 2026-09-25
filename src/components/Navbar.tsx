@@ -77,7 +77,7 @@ export default function Navbar() {
                     <motion.div
                       layoutId="navbar-indicator"
                       className="absolute bottom-0 left-1/2 -translate-x-1/2 w-6 h-0.5 bg-brand-green rounded-full"
-                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                      transition={{ type: "spring", bounce: 0, duration: 0.3 }}
                     />
                   )}
                 </Link>
