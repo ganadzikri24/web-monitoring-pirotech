@@ -13,10 +13,10 @@ const jakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL('https://pirotech.id'),
   title: {
-    default: "PiRoTech - Pemantauan Pirolisis IoT | SV IPB",
+    default: "PiRoTech - Alat Pirolisis berbasis IoT | SV IPB",
     template: "%s | PiRoTech SV IPB"
   },
-  description: "PiRoTech (Plastic Pyrolysis Technology) adalah sistem pemantauan dan pengendalian proses pirolisis plastik menjadi bahan bakar cair secara real-time berbasis IoT. Dikembangkan oleh Program Studi Teknologi Rekayasa Komputer Sekolah Vokasi IPB University.",
+  description: "Alat pirolisis inovatif berbasis Internet of Things (IoT) yang mampu mengubah limbah plastik menjadi BBM setara bensin, dikembangkan oleh Program Studi Teknologi Rekayasa Komputer Sekolah Vokasi IPB University yang didukung oleh Program Pengabdian Masyarakat Terpadu Sekolah Vokasi IPB University di Kelurahan Mulyaharja periode 2025-2026.",
   keywords: [
     "PiRoTech (Plastic Pyrolysis Technology)",
     "pirotech ipb web",
@@ -39,8 +39,8 @@ export const metadata: Metadata = {
     type: "website",
     locale: "id_ID",
     url: "https://pirotech.id",
-    title: "PiRoTech - Alat Pirolisis IoT | Sekolah Vokasi IPB",
-    description: "Pemantauan dan pengendalian proses pirolisis plastik menjadi bahan bakar cair secara real-time berbasis IoT oleh Teknologi Rekayasa Komputer SV IPB.",
+    title: "PiRoTech - Alat Pirolisis berbasis IoT | Sekolah Vokasi IPB",
+    description: "Alat pirolisis inovatif berbasis Internet of Things (IoT) yang mampu mengubah limbah plastik menjadi BBM setara bensin, dikembangkan oleh Program Studi Teknologi Rekayasa Komputer Sekolah Vokasi IPB University yang didukung oleh Program Pengabdian Masyarakat Terpadu Sekolah Vokasi IPB University di Kelurahan Mulyaharja periode 2025-2026.",
     siteName: "PiRoTech",
     images: [{
       url: "/icon.png",
@@ -51,13 +51,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "PiRoTech - Alat Pirolisis IoT | Sekolah Vokasi IPB",
-    description: "Sistem pirolisis plastik menjadi bahan bakar cair real-time berbasis IoT. Dikembangkan oleh Sekolah Vokasi IPB.",
+    title: "PiRoTech - Alat Pirolisis berbasis IoT | Sekolah Vokasi IPB",
+    description: "Alat pirolisis inovatif berbasis Internet of Things (IoT) yang mampu mengubah limbah plastik menjadi BBM setara bensin, dikembangkan oleh Program Studi Teknologi Rekayasa Komputer Sekolah Vokasi IPB University yang didukung oleh Program Pengabdian Masyarakat Terpadu Sekolah Vokasi IPB University di Kelurahan Mulyaharja periode 2025-2026.",
     images: ["/icon.png"],
-  },
-  icons: {
-    icon: "/favicon.png",
-    apple: "/icon.png",
   },
 };
 
