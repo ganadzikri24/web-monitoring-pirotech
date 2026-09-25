@@ -8,7 +8,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { clsx } from "clsx";
 import ThemeToggle from "./ThemeToggle";
 import Logo from "./Logo";
-import { getMonitoringUrl } from "@/lib/urls";
 
 const NAV_ITEMS = [
   { href: "/", label: "Beranda" },
@@ -91,13 +90,6 @@ export default function Navbar() {
           <div className="flex items-center gap-3">
             <ThemeToggle />
 
-            <a
-              href={getMonitoringUrl("/login")}
-              className="hidden md:inline-flex bg-brand-green hover:bg-brand-green700 text-white px-5 py-2.5 rounded-xl font-semibold transition-all duration-200 text-sm shadow-sm hover:shadow-md"
-            >
-              Login
-            </a>
-
             {/* Mobile Hamburger */}
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
@@ -142,14 +134,6 @@ export default function Navbar() {
                   </Link>
                 );
               })}
-              <div className="pt-3 border-t border-card-border">
-                <a
-                  href={getMonitoringUrl("/login")}
-                  className="block w-full text-center bg-brand-green hover:bg-brand-green700 text-white px-5 py-3 rounded-xl font-semibold transition-colors text-sm"
-                >
-                  Login
-                </a>
-              </div>
             </div>
           </motion.div>
         )}

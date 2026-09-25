@@ -1,13 +1,11 @@
 import Link from "next/link";
 import { Mail, MapPin, ExternalLink } from "lucide-react";
 import Logo from "./Logo";
-import { getMonitoringUrl } from "@/lib/urls";
 
 const NAV_LINKS = [
   { href: "/", label: "Beranda" },
   { href: "/panduan", label: "Panduan" },
   { href: "/hubungi", label: "Hubungi Kami" },
-  { href: "/login", label: "Login" },
 ];
 
 export default function Footer() {
@@ -40,21 +38,12 @@ export default function Footer() {
             <ul className="space-y-2.5">
               {NAV_LINKS.map((link) => (
                 <li key={link.href}>
-                  {link.href === "/login" ? (
-                    <a
-                      href={getMonitoringUrl("/login")}
-                      className="text-brand-sage hover:text-brand-green700 transition-colors text-sm"
-                    >
-                      {link.label}
-                    </a>
-                  ) : (
-                    <Link
-                      href={link.href}
-                      className="text-brand-sage hover:text-brand-green700 transition-colors text-sm"
-                    >
-                      {link.label}
-                    </Link>
-                  )}
+                  <Link
+                    href={link.href}
+                    className="text-brand-sage hover:text-brand-green700 transition-colors text-sm"
+                  >
+                    {link.label}
+                  </Link>
                 </li>
               ))}
             </ul>
