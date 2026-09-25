@@ -1,7 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { ref, get } from "firebase/database";
+import { db } from "@/lib/firebase";
 import {
   ArrowRight,
   Shield,
@@ -61,6 +64,30 @@ const FEATURES = [
 ];
 
 export default function Home() {
+  const [stats, setStats] = useState({ totalWaste: 0, totalFuel: 0 });
+
+  useEffect(() => {
+    const loadStats = async () => {
+      try {
+        const logRef = ref(db, 'log_activity');
+        const snapshot = await get(logRef);
+        if (snapshot.exists()) {
+          const data = snapshot.val();
+          let w = 0;
+          let f = 0;
+          Object.values(data).forEach((b: any) => {
+            w += Number(b.berat_kg) || 0;
+            f += Number(b.bbm_liter) || 0;
+          });
+          setStats({ totalWaste: w, totalFuel: f });
+        }
+      } catch (error) {
+        console.error("Error loading stats:", error);
+      }
+    };
+    loadStats();
+  }, []);
+
   return (
     <div className="flex flex-col">
       {/* ═══════ 1. HERO ═══════ */}
@@ -198,8 +225,8 @@ export default function Home() {
           {/* Stats counters */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-6 mb-14">
             {[
-              { value: 127, prefix: "", suffix: " kg", label: "Total Sampah Diolah", desc: "Plastik yang berhasil diproses" },
-              { value: 66, prefix: "", suffix: " L", label: "BBM Cair Dihasilkan", desc: "Bahan bakar setara solar" },
+              { value: stats.totalWaste, prefix: "", suffix: " kg", label: "Total Sampah Diolah", desc: "Plastik yang berhasil diproses" },
+              { value: stats.totalFuel, prefix: "", suffix: " L", label: "BBM Cair Dihasilkan", desc: "Bahan bakar setara solar" },
             ].map((stat, i) => (
               <motion.div
                 key={i}
