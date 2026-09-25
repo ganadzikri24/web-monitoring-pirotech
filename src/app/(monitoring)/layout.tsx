@@ -5,6 +5,9 @@ import { useRouter, usePathname } from "next/navigation";
 import nextDynamic from "next/dynamic";
 import { useRole } from "@/lib/useRole";
 
+import { motion } from "framer-motion";
+import Logo from "@/components/Logo";
+
 export const dynamic = "force-dynamic";
 
 const Sidebar = nextDynamic(() => import("@/components/Sidebar"), { ssr: false });
@@ -12,13 +15,34 @@ const Topbar = nextDynamic(() => import("@/components/Topbar"), { ssr: false });
 
 function LoadingScreen() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-app-bg">
-      <div className="flex items-center gap-3 bg-card-bg px-6 py-4 rounded-2xl border border-card-border shadow-sm">
-        <svg className="animate-spin w-5 h-5 text-brand-green" viewBox="0 0 24 24" fill="none">
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-        </svg>
-        <span className="text-brand-green700 font-medium">Memuat...</span>
+    <div className="min-h-screen bg-app-bg flex items-center justify-center">
+      <div className="flex flex-col items-center gap-6">
+        <motion.div
+          animate={{
+            scale: [1, 1.05, 1],
+          }}
+          transition={{
+            duration: 2,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+        >
+          <Logo size="lg" />
+        </motion.div>
+
+        {/* Loading bar */}
+        <div className="w-48 h-1.5 bg-card-border/50 rounded-full overflow-hidden relative shadow-inner">
+          <motion.div
+            initial={{ scaleX: 0, x: "-100%" }}
+            animate={{ scaleX: 0.5, x: "200%" }}
+            transition={{ 
+              duration: 1.5, 
+              ease: "easeInOut",
+              repeat: Infinity
+            }}
+            className="absolute inset-y-0 left-0 h-full w-full bg-brand-green rounded-full shadow-[0_0_10px_rgba(22,163,74,0.7)] origin-left"
+          />
+        </div>
       </div>
     </div>
   );

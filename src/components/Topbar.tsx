@@ -45,7 +45,7 @@ export default function Topbar({ onMenuClick = () => {} }) {
     // Check local storage for last read timestamp
     const storedLastRead = Number(localStorage.getItem('lastReadTimestamp')) || 0;
     
-    const unsubscribe = listenToNotifications(10, user?.uid, user?.email, !!isAdmin, (data) => {
+    const unsubscribe = listenToNotifications(10, user?.uid || undefined, user?.email || undefined, !!isAdmin, (data) => {
       setNotifications(data);
       if (data.length > 0) {
         const latest = data[0];

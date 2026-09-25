@@ -48,7 +48,7 @@ export default function NotifikasiPage() {
 
     // Fetch up to 50 latest notifications for normal users, but 500 for admins to allow good filtering
     const limit = isAdmin ? 500 : 50;
-    const unsubscribe = listenToNotifications(limit, user?.uid, user?.email, !!isAdmin, (data) => {
+    const unsubscribe = listenToNotifications(limit, user?.uid || undefined, user?.email || undefined, !!isAdmin, (data) => {
       setNotifications(data);
       setLoading(false);
     });
