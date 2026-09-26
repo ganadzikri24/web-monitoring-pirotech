@@ -98,6 +98,7 @@ export default function LogActivityTable() {
       const updates: Record<string, null> = {};
       selectedLogs.forEach(id => {
         updates[`log_activity/${id}`] = null;
+        updates[`batches/${id}`] = null; // Hapus juga dari source-nya agar tidak di-sync ulang
       });
       await update(ref(db), updates);
       
