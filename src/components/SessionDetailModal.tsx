@@ -196,7 +196,9 @@ export default function SessionDetailModal({ logId, onClose }: SessionDetailModa
                 </div>
                 <div className="bg-input-bg/50 p-4 rounded-2xl border border-card-border">
                   <p className="text-xs text-brand-sage uppercase tracking-wider mb-1">BBM Dihasilkan</p>
-                  <p className="font-semibold text-brand-green700">{data.session.bbm_liter ?? "-"} L</p>
+                  <p className="font-semibold text-brand-green700">
+                    {data.session.bbm_liter ? Number(data.session.bbm_liter).toFixed(2) : "-"} L
+                  </p>
                 </div>
                 <div className="bg-input-bg/50 p-4 rounded-2xl border border-card-border">
                   <p className="text-xs text-brand-sage uppercase tracking-wider mb-1">Total Sampel Data</p>
