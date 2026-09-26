@@ -44,6 +44,12 @@ export default function LogActivityTable() {
 
   const loadBatches = async (forceRefresh = false) => {
     try {
+      // Sinkronisasi otomatis log yang hilang dari app sebelum render
+      if (forceRefresh || getCachedBatches() === null) {
+        const { syncMissingLogs } = await import("@/lib/firebaseUtils");
+        await syncMissingLogs();
+      }
+
       // Jika ada cache valid dan tidak dipaksa refresh, skip fetch
       const cached = getCachedBatches();
       if (!forceRefresh && cached) {

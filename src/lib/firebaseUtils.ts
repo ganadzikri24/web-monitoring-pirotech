@@ -223,8 +223,36 @@ export function listenToRunningBatch(callback: (batch: (Batch & { id: string; or
     // Cari batch yang running atau paused
     for (const id of Object.keys(allBatches)) {
       const b = allBatches[id];
-      if (b.status === 'running' || b.status === 'paused') {
-        callback({ ...b, id });
+      const status = typeof b.status === 'string' ? b.status.toLowerCase() : '';
+      if (status === 'running' || status === 'paused') {
+        
+        // NORMALISASI: Tangani perbedaan nama field dari App Mobile
+        let fallbackStartTs = 0;
+        if (id.startsWith('-')) {
+           const PUSH_CHARS = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+           let time = 0;
+           for (let i = 0; i < 8; i++) {
+             time = time * 64 + PUSH_CHARS.indexOf(id.charAt(i));
+           }
+           fallbackStartTs = time;
+        } else {
+           fallbackStartTs = Date.now(); 
+        }
+
+        const startTs = Number(b.startTs || b.startTime || b.start_time || b.timestamp || fallbackStartTs);
+        
+        const normalizedBatch = {
+          ...b,
+          id,
+          status,
+          startTs,
+          originalStartTs: Number(b.originalStartTs || b.startTs || startTs),
+          wasteKg: Number(b.wasteKg || b.weight || b.berat || b.waste_kg || 0),
+          plasticType: String(b.plasticType || b.plastic_type || b.type || b.jenis || "mix"),
+          accumulatedMs: Number(b.accumulatedMs || b.elapsed || 0)
+        };
+
+        callback(normalizedBatch as any);
         return;
       }
     }
@@ -402,6 +430,94 @@ export async function stopFirebaseBatch(batchId: string, currentAccumulatedMs: n
   } catch (e) {
     console.error(e);
     return false;
+  }
+}
+
+// ============================================
+// SYNC LOGS (Mobile App Fallback)
+// ============================================
+
+export async function syncMissingLogs(): Promise<void> {
+  try {
+    const batchesSnap = await get(ref(db, 'batches'));
+    if (!batchesSnap.exists()) return;
+    
+    const logSnap = await get(ref(db, 'log_activity'));
+    const existingLogs = logSnap.exists() ? logSnap.val() : {};
+    
+    const allBatches = batchesSnap.val();
+    let hasUpdates = false;
+
+    for (const batchId of Object.keys(allBatches)) {
+      const b = allBatches[batchId];
+      const status = typeof b.status === 'string' ? b.status.toLowerCase() : '';
+      
+      // Jika batch sudah selesai tapi belum ada di log_activity
+      if (status === 'completed' && !existingLogs[batchId]) {
+        let fallbackStartTs = 0;
+        if (batchId.startsWith('-')) {
+           const PUSH_CHARS = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+           let time = 0;
+           for (let i = 0; i < 8; i++) {
+             time = time * 64 + PUSH_CHARS.indexOf(batchId.charAt(i));
+           }
+           fallbackStartTs = time;
+        }
+
+        const startTs = Number(b.originalStartTs || b.startTs || b.startTime || b.start_time || b.timestamp || fallbackStartTs);
+        const endTs = Number(b.endTs || Date.now());
+        const weightKg = Number(b.wasteKg || b.weight || b.berat || b.waste_kg || 0);
+        const type = String(b.plasticType || b.plastic_type || b.type || b.jenis || "mix");
+        let fuelLiters = Number(b.fuelLiters || b.fuel_liters || 0);
+        const accumulatedMs = Number(b.accumulatedMs || b.elapsed || (endTs - startTs));
+
+        // Jika fuelLiters 0 (app tidak menghitung), hitung sekarang
+        if (fuelLiters === 0 && weightKg > 0) {
+          const plasticNames: Record<string, string> = { "1": "PET", "2": "HDPE", "4": "LDPE", "5": "PP", "6": "PS", "mix": "MIX" };
+          const jenis = plasticNames[type] || type;
+          // Asumsi rata-rata yield 60% dan densitas 0.8
+          fuelLiters = Number(((weightKg * 0.6) / 0.8).toFixed(2));
+        }
+
+        const plasticNames: Record<string, string> = { "1": "PET", "2": "HDPE", "4": "LDPE", "5": "PP", "6": "PS", "mix": "MIX" };
+        const jenisPlastikStr = plasticNames[type] || type.toUpperCase();
+
+        const wibTime = new Date(endTs + (7 * 60 * 60 * 1000));
+        const tanggalStr = wibTime.toISOString().replace('T', ' ').substring(0, 19);
+
+        // Format durasi
+        const totalSeconds = Math.floor(accumulatedMs / 1000);
+        const h = Math.floor(totalSeconds / 3600);
+        const m = Math.floor((totalSeconds % 3600) / 60);
+        const s = totalSeconds % 60;
+        const durasiStr = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+
+        const logData = {
+          tanggal: tanggalStr,
+          startTs: startTs,
+          endTs: endTs,
+          berat_kg: weightKg,
+          jenis_plastik: jenisPlastikStr,
+          bbm_liter: fuelLiters,
+          durasi: durasiStr,
+          suhu_avg: 0,
+          suhu_max: 0,
+          synced_from_app: true
+        };
+
+        await set(ref(db, `log_activity/${batchId}`), logData);
+        hasUpdates = true;
+      }
+    }
+    
+    if (hasUpdates) {
+      try {
+        const { invalidateLogCache } = await import('@/components/LogActivityTable');
+        invalidateLogCache();
+      } catch (_) {}
+    }
+  } catch (error) {
+    console.error("Error syncing missing logs:", error);
   }
 }
 
