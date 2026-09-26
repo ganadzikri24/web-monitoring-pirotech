@@ -492,6 +492,49 @@ export async function syncMissingLogs(): Promise<void> {
         const s = totalSeconds % 60;
         const durasiStr = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
 
+        // ── Hitung Suhu Rata-rata dan Maksimum ──
+        let suhu_avg = 0;
+        let suhu_max = 0;
+        if (startTs > 0) {
+          try {
+            const LOCAL_PUSH_CHARS = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+            const genPushId = (ts: number) => {
+              let t = ts;
+              const timeStampChars = new Array(8);
+              for (let i = 7; i >= 0; i--) {
+                timeStampChars[i] = LOCAL_PUSH_CHARS.charAt(t % 64);
+                t = Math.floor(t / 64);
+              }
+              return timeStampChars.join('') + '000000000000';
+            };
+
+            const startId = genPushId(startTs);
+            const endId = genPushId(endTs);
+            const sensorRef = query(ref(db, 'sensor_data'), orderByKey(), startAt(startId), endAt(endId));
+
+            const snap = await get(sensorRef);
+            if (snap.exists()) {
+              const data = snap.val();
+              let sum = 0;
+              let count = 0;
+              let max = 0;
+              Object.values(data).forEach((reading: any) => {
+                if (reading && typeof reading.temperature_c === 'number') {
+                  sum += reading.temperature_c;
+                  count++;
+                  if (reading.temperature_c > max) max = reading.temperature_c;
+                }
+              });
+              if (count > 0) {
+                suhu_avg = Math.round((sum / count) * 10) / 10;
+                suhu_max = Math.round(max * 10) / 10;
+              }
+            }
+          } catch (sensorErr) {
+            console.error("Error querying sensor data for suhu avg/max:", sensorErr);
+          }
+        }
+
         const logData = {
           tanggal: tanggalStr,
           startTs: startTs,
@@ -500,8 +543,8 @@ export async function syncMissingLogs(): Promise<void> {
           jenis_plastik: jenisPlastikStr,
           bbm_liter: fuelLiters,
           durasi: durasiStr,
-          suhu_avg: 0,
-          suhu_max: 0,
+          suhu_avg: suhu_avg,
+          suhu_max: suhu_max,
           synced_from_app: true
         };
 
