@@ -27,7 +27,7 @@ export default function ThresholdConfig() {
     setLoading(true);
     setSuccess(false);
     
-    const success = await updateConfig({ overheat_limit: overheatLimit });
+    const success = await updateConfig({ overheat_limit: Number(overheatLimit) || 0 });
     
     setLoading(false);
     if (success) {
@@ -57,7 +57,7 @@ export default function ThresholdConfig() {
               type="number" 
               disabled={initialLoad}
               value={overheatLimit}
-              onChange={(e) => setOverheatLimit(Number(e.target.value))}
+              onChange={(e) => setOverheatLimit(e.target.value === "" ? "" : Number(e.target.value) as any)}
               className="w-full px-4 py-3 rounded-xl border border-input-border bg-input-bg focus:outline-none focus:ring-2 focus:ring-brand-green/20 focus:border-brand-green transition-all disabled:opacity-50" 
             />
             <p className="text-xs text-brand-sage/70 leading-relaxed mt-1">
