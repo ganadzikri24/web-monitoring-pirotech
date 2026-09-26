@@ -17,8 +17,10 @@ import {
   pushNotification
 } from "@/lib/firebaseUtils";
 import type { Batch } from "@/lib/types";
+import { useRole } from "@/lib/useRole";
 
 export default function OverviewPage() {
+  const { username, user } = useRole();
   const [weight, setWeight] = useState("");
   const [type, setType] = useState("");
   const [batch, setBatch] = useState<(Batch & { id?: string; originalStartTs?: number }) | null>(null);
@@ -38,7 +40,7 @@ export default function OverviewPage() {
       const numWeight = parseFloat(weight);
       if (!numWeight || !type) return;
       
-      const newBatch = await startFirebaseBatch(numWeight, type, "admin");
+      const newBatch = await startFirebaseBatch(numWeight, type, user?.uid || 'unknown', username || user?.email || 'user');
       setBatch(newBatch);
       
       // Trigger notifikasi

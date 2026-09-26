@@ -35,22 +35,28 @@ interface DownsampledMinute {
 interface RawRow {
   key: string;
   timestampMs: number;
-  timeLabel: string; // "HH:MM:SS" dalam WIB
-  temperature_c: number;
+  timeLabel: string;        // "HH:MM:SS" dalam WIB
+  time_readable_wib: string; // "YYYY-MM-DD HH:MM:SS" dalam WIB — untuk Opsi A
+  temperature_c: number | null;
   status: string;
   device_id: string;
+  is_anomaly?: boolean;     // true jika ini adalah data gap (perangkat mati)
 }
 
 // ────────────────────────────────────────────────────────────────────────────
 // Helpers
 // ────────────────────────────────────────────────────────────────────────────
 
-function toWIBLabel(tsMs: number, format: "HH:MM" | "HH:MM:SS"): string {
+function toWIBLabel(tsMs: number, format: "HH:MM" | "HH:MM:SS" | "YYYY-MM-DD HH:MM:SS"): string {
   const d = new Date(tsMs + 7 * 3600 * 1000); // shift ke WIB (UTC+7)
-  const h = d.getUTCHours().toString().padStart(2, "0");
-  const m = d.getUTCMinutes().toString().padStart(2, "0");
+  const y = d.getUTCFullYear();
+  const mo = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const da = String(d.getUTCDate()).padStart(2, "0");
+  const h = String(d.getUTCHours()).padStart(2, "0");
+  const m = String(d.getUTCMinutes()).padStart(2, "0");
+  const s = String(d.getUTCSeconds()).padStart(2, "0");
+  if (format === "YYYY-MM-DD HH:MM:SS") return `${y}-${mo}-${da} ${h}:${m}:${s}`;
   if (format === "HH:MM") return `${h}:${m}`;
-  const s = d.getUTCSeconds().toString().padStart(2, "0");
   return `${h}:${m}:${s}`;
 }
 
@@ -151,13 +157,14 @@ export async function GET(
         key,
         timestampMs: tsMs,
         timeLabel: toWIBLabel(tsMs, "HH:MM:SS"),
+        time_readable_wib: toWIBLabel(tsMs, "YYYY-MM-DD HH:MM:SS"),
         temperature_c: entry.temperature_c,
         status: entry.status,
         device_id: entry.device_id,
       });
 
       if (!minuteGroups.has(relMinute)) {
-        minuteGroups.set(relMinute, { temps: [], ts: tsMs });
+        minuteGroups.set(relMinute, { temps: [], ts: tsMs, hasAnomaly: false });
       }
       const group = minuteGroups.get(relMinute)!;
       group.temps.push(entry.temperature_c);
@@ -166,20 +173,62 @@ export async function GET(
     // Urutkan raw berdasarkan timestamp
     rawRows.sort((a, b) => a.timestampMs - b.timestampMs);
 
+    // ── Deteksi gap (perangkat mati) dan sisipkan entri anomali ──────────────
+    // Hitung interval median pengiriman data (biasanya ~5 detik)
+    // Gap dianggap anomali jika > 30 detik atau > 6× interval rata-rata
+    const GAP_THRESHOLD_MS = 30_000; // 30 detik
+    const anomalyRows: RawRow[] = [];
+
+    for (let i = 1; i < rawRows.length; i++) {
+      const prev = rawRows[i - 1];
+      const curr = rawRows[i];
+      const gapMs = curr.timestampMs - prev.timestampMs;
+
+      if (gapMs > GAP_THRESHOLD_MS) {
+        // Titik tengah gap — representasi waktu perangkat mati
+        const midTs = Math.round((prev.timestampMs + curr.timestampMs) / 2);
+        const relMinAnomaly = Math.floor((midTs - startMs) / 60_000);
+        const anomalyKey = `ANOMALY-${midTs}`;
+
+        anomalyRows.push({
+          key: anomalyKey,
+          timestampMs: midTs,
+          timeLabel: toWIBLabel(midTs, "HH:MM:SS"),
+          time_readable_wib: toWIBLabel(midTs, "YYYY-MM-DD HH:MM:SS"),
+          temperature_c: null,
+          status: "NO_DATA",
+          device_id: "ANOMALY",
+          is_anomaly: true,
+        });
+
+        // Tandai menit anomali di downsampling juga
+        if (!minuteGroups.has(relMinAnomaly)) {
+          minuteGroups.set(relMinAnomaly, { temps: [], ts: midTs, hasAnomaly: true });
+        } else {
+          minuteGroups.get(relMinAnomaly)!.hasAnomaly = true;
+        }
+      }
+    }
+
+    // Gabungkan data normal + anomali, lalu urutkan ulang
+    const allRows = [...rawRows, ...anomalyRows].sort((a, b) => a.timestampMs - b.timestampMs);
+
     // 7. Bangun downsampled array
     const downsampled: DownsampledMinute[] = [];
     const sortedMinutes = Array.from(minuteGroups.keys()).sort((a, b) => a - b);
 
     for (const relMinute of sortedMinutes) {
       const group = minuteGroups.get(relMinute)!;
+      const hasRealData = group.temps.length > 0;
 
       downsampled.push({
         minuteLabel: toWIBLabel(group.ts, "HH:MM"),
         relativeMinute: relMinute,
-        avgTemp: avg(group.temps),
-        minTemp: Math.min(...group.temps),
-        maxTemp: Math.max(...group.temps),
+        avgTemp: hasRealData ? avg(group.temps) : null as any,
+        minTemp: hasRealData ? Math.min(...group.temps) : null as any,
+        maxTemp: hasRealData ? Math.max(...group.temps) : null as any,
         count: group.temps.length,
+        ...(group.hasAnomaly ? { status: "NO_DATA" } : {}),
       });
     }
 
@@ -187,8 +236,9 @@ export async function GET(
     return Response.json({
       session: logEntry,
       downsampled,
-      raw: rawRows,
-      totalReadings: rawRows.length,
+      raw: allRows,
+      totalReadings: rawRows.length,     // jumlah data real (tidak termasuk anomali)
+      totalAnomalies: anomalyRows.length, // jumlah gap yang terdeteksi
     });
   } catch (err) {
     console.error("[API /sessions/[logId]/data]", err);

@@ -66,14 +66,16 @@ export default function SessionDetailModal({ logId, onClose }: SessionDetailModa
   const handleExportCSV = () => {
     if (!data || !data.raw || data.raw.length === 0) return;
 
-    // Build CSV string
-    const headers = ["timestamp_key", "time_wib", "temperature_c", "status", "device_id"];
+    // Build CSV string — dengan kolom time_readable_wib (Opsi A: timestamp readable tanpa ubah firmware)
+    const headers = ["timestamp_key", "time_readable_wib", "time_wib", "temperature_c", "status", "device_id", "is_anomaly"];
     const rows = data.raw.map((r: any) => [
       r.key,
+      r.time_readable_wib || r.timeLabel,
       r.timeLabel,
-      r.temperature_c,
+      r.temperature_c ?? "",
       r.status,
-      r.device_id
+      r.device_id,
+      r.is_anomaly ? "YES" : "NO"
     ]);
 
     const csvContent = [
@@ -200,6 +202,14 @@ export default function SessionDetailModal({ logId, onClose }: SessionDetailModa
                   <p className="text-xs text-brand-sage uppercase tracking-wider mb-1">Total Sampel Data</p>
                   <p className="font-semibold text-foreground">{data.totalReadings}</p>
                 </div>
+                {data.totalAnomalies > 0 && (
+                  <div className="col-span-2 md:col-span-4 bg-amber-50 dark:bg-amber-500/10 p-4 rounded-2xl border border-amber-200 dark:border-amber-500/30 flex items-center gap-3">
+                    <span className="text-amber-600 dark:text-amber-400 text-sm font-medium">
+                      ⚠️ Terdeteksi <strong>{data.totalAnomalies}</strong> gap data (perangkat mati/tidak mengirim data).
+                      Data anomali telah disertakan di Raw CSV dengan status <code className="bg-amber-100 dark:bg-amber-500/20 px-1 rounded">NO_DATA</code>.
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Chart */}

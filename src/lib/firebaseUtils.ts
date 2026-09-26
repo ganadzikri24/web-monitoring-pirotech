@@ -2,6 +2,50 @@ import { ref, onValue, set, update, push, query, limitToLast, get, orderByChild,
 import { db } from "./firebase";
 import type { Batch } from "./types";
 
+// ─── Readable Session ID Generator ───────────────────────────────────────────
+/**
+ * Generate human-readable session ID:
+ * Format: SESI-{YYYYMMDD}-{HHMM}-{SEQ3}-{username}
+ * Example: SESI-20260926-0830-001-admin
+ *
+ * SEQ = jumlah sesi yang sudah ada hari ini + 1 (dihitung dari batches Firebase)
+ */
+async function generateSessionId(username: string): Promise<string> {
+  const now = new Date();
+  // WIB = UTC+7
+  const wib = new Date(now.getTime() + 7 * 60 * 60 * 1000);
+  const YYYY = wib.getUTCFullYear();
+  const MM   = String(wib.getUTCMonth() + 1).padStart(2, '0');
+  const DD   = String(wib.getUTCDate()).padStart(2, '0');
+  const HH   = String(wib.getUTCHours()).padStart(2, '0');
+  const mm   = String(wib.getUTCMinutes()).padStart(2, '0');
+  const dateStr = `${YYYY}${MM}${DD}`;
+
+  // Hitung berapa sesi yang sudah ada hari ini untuk menentukan nomor urut
+  let seq = 1;
+  try {
+    const snap = await get(ref(db, 'batches'));
+    if (snap.exists()) {
+      const all = snap.val() as Record<string, any>;
+      // Hitung sesi yang dimulai pada hari yang sama (WIB)
+      const todayCount = Object.values(all).filter((b: any) => {
+        if (!b.startTs) return false;
+        const bWib = new Date(b.startTs + 7 * 60 * 60 * 1000);
+        const bDate = `${bWib.getUTCFullYear()}${String(bWib.getUTCMonth() + 1).padStart(2, '0')}${String(bWib.getUTCDate()).padStart(2, '0')}`;
+        return bDate === dateStr;
+      }).length;
+      seq = todayCount + 1;
+    }
+  } catch (_) { /* gunakan seq = 1 jika query gagal */ }
+
+  // Bersihkan username: ambil maks 12 karakter, hanya huruf/angka
+  const safeUser = (username || 'user').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12).toLowerCase() || 'user';
+  const seqStr = String(seq).padStart(3, '0');
+
+  return `SESI-${dateStr}-${HH}${mm}-${seqStr}-${safeUser}`;
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
 // Tipe data yang diharapkan dari Firebase
 export interface MonitoringData {
   suhu: number;
@@ -193,7 +237,7 @@ export function listenToRunningBatch(callback: (batch: (Batch & { id: string; or
   return unsubscribe;
 }
 
-export async function startFirebaseBatch(weight: number, type: string, userId: string): Promise<Batch & { id: string; originalStartTs?: number }> {
+export async function startFirebaseBatch(weight: number, type: string, userId: string, username?: string): Promise<Batch & { id: string; originalStartTs?: number }> {
   // Cek ulang apakah sudah ada batch yang berjalan
   const existingBatch = await getRunningFirebaseBatch();
   if (existingBatch) {
@@ -201,6 +245,10 @@ export async function startFirebaseBatch(weight: number, type: string, userId: s
   }
 
   const now = Date.now();
+
+  // Buat ID sesi yang readable
+  const sessionId = await generateSessionId(username || userId || 'user');
+
   const newBatch: any = {
     startTs: now,
     originalStartTs: now, // Simpan waktu asli pertama kali dimulai (tidak pernah berubah)
@@ -208,13 +256,15 @@ export async function startFirebaseBatch(weight: number, type: string, userId: s
     plasticType: type,
     status: "running",
     accumulatedMs: 0,
+    sessionId,            // Simpan juga di dalam dokumen untuk referensi
+    startedBy: username || userId || 'user',
   };
   
-  const batchesRef = ref(db, 'batches');
-  const newRef = push(batchesRef);
-  await set(newRef, newBatch);
+  // Gunakan ID sesi readable sebagai key (bukan push ID)
+  const batchRef = ref(db, `batches/${sessionId}`);
+  await set(batchRef, newBatch);
   
-  return { ...newBatch, id: newRef.key! };
+  return { ...newBatch, id: sessionId };
 }
 
 export async function pauseFirebaseBatch(batchId: string, currentAccumulatedMs: number): Promise<boolean> {
@@ -338,9 +388,16 @@ export async function stopFirebaseBatch(batchId: string, currentAccumulatedMs: n
       suhu_max
     };
     
-    const logRef = push(ref(db, 'log_activity'));
+    // Gunakan batchId sebagai key log_activity agar ID sesi sama dan bisa langsung di-query
+    const logRef = ref(db, `log_activity/${batchId}`);
     await set(logRef, logData);
-    
+
+    // Invalidasi cache log agar tabel langsung refresh data terbaru
+    try {
+      const { invalidateLogCache } = await import('@/components/LogActivityTable');
+      invalidateLogCache();
+    } catch (_) { /* ignore jika dipanggil dari server side */ }
+
     return true;
   } catch (e) {
     console.error(e);

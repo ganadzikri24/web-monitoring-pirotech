@@ -7,18 +7,50 @@ import { db } from "@/lib/firebase";
 import SessionDetailModal from "./SessionDetailModal";
 import { useRole } from "@/lib/useRole";
 
+// ─── Module-level cache ───────────────────────────────────────────────────────
+// Data cached across navigation so re-visiting Log Activity is instant.
+let _cachedBatches: any[] | null = null;
+let _cacheTimestamp = 0;
+const CACHE_TTL_MS = 60_000; // 60 detik — refresh otomatis jika data sudah lama
+
+function getCachedBatches(): any[] | null {
+  if (_cachedBatches && Date.now() - _cacheTimestamp < CACHE_TTL_MS) {
+    return _cachedBatches;
+  }
+  return null;
+}
+
+function setCachedBatches(data: any[]) {
+  _cachedBatches = data;
+  _cacheTimestamp = Date.now();
+}
+
+export function invalidateLogCache() {
+  _cachedBatches = null;
+  _cacheTimestamp = 0;
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
 export default function LogActivityTable() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [batches, setBatches] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Inisialisasi langsung dari cache jika ada → tampil instan tanpa loading
+  const [batches, setBatches] = useState<any[]>(() => getCachedBatches() ?? []);
+  const [loading, setLoading] = useState(() => getCachedBatches() === null);
   const [selectedLogId, setSelectedLogId] = useState<string | null>(null);
   const [selectedLogs, setSelectedLogs] = useState<string[]>([]);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const { isAdmin } = useRole();
 
-  const loadBatches = async () => {
+  const loadBatches = async (forceRefresh = false) => {
     try {
+      // Jika ada cache valid dan tidak dipaksa refresh, skip fetch
+      const cached = getCachedBatches();
+      if (!forceRefresh && cached) {
+        setBatches(cached);
+        setLoading(false);
+        return;
+      }
       setLoading(true);
       const logRef = ref(db, 'log_activity');
       const snapshot = await get(logRef);
@@ -28,14 +60,15 @@ export default function LogActivityTable() {
           id: key,
           ...data[key]
         }));
-        // Urutkan berdasarkan tanggal terbaru (karena format YYYY-MM-DD aman di-sort string)
         parsedBatches.sort((a, b) => {
            const tA = a.tanggal || "";
            const tB = b.tanggal || "";
            return tB.localeCompare(tA);
         });
+        setCachedBatches(parsedBatches);
         setBatches(parsedBatches);
       } else {
+        setCachedBatches([]);
         setBatches([]);
       }
     } catch (err) {
@@ -48,6 +81,7 @@ export default function LogActivityTable() {
   useEffect(() => {
     loadBatches();
   }, []);
+
 
   const handleDeleteSelected = async () => {
     if (!isAdmin) return;
@@ -72,7 +106,8 @@ export default function LogActivityTable() {
       });
 
       setSelectedLogs([]);
-      await loadBatches();
+      invalidateLogCache();
+      await loadBatches(true);
     } catch (error) {
       console.error("Error deleting logs:", error);
       alert("Terjadi kesalahan saat menghapus log.");
