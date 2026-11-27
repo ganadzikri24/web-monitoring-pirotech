@@ -1,4 +1,6 @@
 import type { NextRequest } from "next/server";
+import { getAdminDb } from "@/lib/firebaseAdmin";
+import { requireAuthorizedUser, SAFE_KEY_REGEX } from "@/lib/serverAuth";
 import {
   getTimeRangeBoundsFromLogActivity,
   pushKeyToTimestamp,
@@ -7,48 +9,37 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-const DB_BASE_URL =
-  process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL ||
-  "https://prikitiw-18dde-default-rtdb.asia-southeast1.firebasedatabase.app";
-
-// ────────────────────────────────────────────────────────────────────────────
-// Types
-// ────────────────────────────────────────────────────────────────────────────
-
 interface RawSensorEntry {
   device_id: string;
   temperature_c: number;
   pressure_bar?: number;
   status: string;
-  timestamp?: number; // server timestamp dari ESP32 (.sv)
+  timestamp?: number;
 }
 
 interface DownsampledMinute {
-  minuteLabel: string; // "HH:MM" dalam WIB
-  relativeMinute: number; // menit ke-N dari awal sesi
-  avgTemp: number;
-  minTemp: number;
-  maxTemp: number;
+  minuteLabel: string;
+  relativeMinute: number;
+  avgTemp: number | null;
+  minTemp: number | null;
+  maxTemp: number | null;
   count: number;
+  status?: string;
 }
 
 interface RawRow {
   key: string;
   timestampMs: number;
-  timeLabel: string;        // "HH:MM:SS" dalam WIB
-  time_readable_wib: string; // "YYYY-MM-DD HH:MM:SS" dalam WIB — untuk Opsi A
+  timeLabel: string;
+  time_readable_wib: string;
   temperature_c: number | null;
   status: string;
   device_id: string;
-  is_anomaly?: boolean;     // true jika ini adalah data gap (perangkat mati)
+  is_anomaly?: boolean;
 }
 
-// ────────────────────────────────────────────────────────────────────────────
-// Helpers
-// ────────────────────────────────────────────────────────────────────────────
-
 function toWIBLabel(tsMs: number, format: "HH:MM" | "HH:MM:SS" | "YYYY-MM-DD HH:MM:SS"): string {
-  const d = new Date(tsMs + 7 * 3600 * 1000); // shift ke WIB (UTC+7)
+  const d = new Date(tsMs + 7 * 3600 * 1000);
   const y = d.getUTCFullYear();
   const mo = String(d.getUTCMonth() + 1).padStart(2, "0");
   const da = String(d.getUTCDate()).padStart(2, "0");
@@ -65,92 +56,66 @@ function avg(arr: number[]): number {
   return Math.round((arr.reduce((a, b) => a + b, 0) / arr.length) * 100) / 100;
 }
 
-// ────────────────────────────────────────────────────────────────────────────
-// Route Handler
-// ────────────────────────────────────────────────────────────────────────────
-
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ logId: string }> }
 ) {
-  // 1. Baca logId dari dynamic segment
-  const { logId } = await params;
+  // 1. Verifikasi autentikasi & role sah via Admin SDK
+  const guard = await requireAuthorizedUser(request);
+  if (guard.error) return guard.error;
 
-  // 2. Ambil idToken dari header Authorization (jika ada)
-  const authHeader = request.headers.get("Authorization");
-  let idToken = "";
-  if (authHeader?.startsWith("Bearer ")) {
-    idToken = authHeader.slice(7);
+  // 2. Validasi logId agar aman dari path traversal
+  const { logId } = await params;
+  if (!logId || !SAFE_KEY_REGEX.test(logId)) {
+    return Response.json({ error: "Invalid log ID" }, { status: 400 });
   }
 
   try {
-    const authQuery = idToken ? `?auth=${idToken}` : "";
-    const authParam = idToken ? `&auth=${idToken}` : "";
+    const db = getAdminDb();
 
-    // 3. Fetch data log_activity entry
-    const logRes = await fetch(
-      `${DB_BASE_URL}/log_activity/${encodeURIComponent(logId)}.json${authQuery}`
-    );
-
-    if (!logRes.ok) {
-      return Response.json(
-        { error: "Failed to fetch log_activity entry", status: logRes.status },
-        { status: logRes.status }
-      );
-    }
-
-    const logEntry: LogActivityEntry | null = await logRes.json();
-    if (!logEntry) {
+    // 3. Fetch data log_activity entry via Admin SDK (tanpa token di URL)
+    const logSnap = await db.ref(`log_activity/${logId}`).get();
+    if (!logSnap.exists()) {
       return Response.json({ error: "Log entry not found" }, { status: 404 });
     }
+
+    const logEntry = logSnap.val() as LogActivityEntry;
 
     // 4. Hitung push-key bounds dari tanggal + durasi
     const { startKey, endKey, startMs } =
       getTimeRangeBoundsFromLogActivity(logEntry);
 
-    // 5. Query sensor_data dengan orderByKey + range
-    const sensorUrl =
-      `${DB_BASE_URL}/sensor_data.json` +
-      `?orderBy="$key"` +
-      `&startAt="${startKey}"` +
-      `&endAt="${endKey}"` +
-      authParam;
+    // 5. Query sensor_data dengan orderByKey + range via Admin SDK
+    const sensorSnap = await db
+      .ref("sensor_data")
+      .orderByKey()
+      .startAt(startKey)
+      .endAt(endKey)
+      .get();
 
-    const sensorRes = await fetch(sensorUrl);
-
-    if (!sensorRes.ok) {
-      return Response.json(
-        { error: "Failed to fetch sensor_data", status: sensorRes.status },
-        { status: sensorRes.status }
-      );
-    }
-
-    const rawData: Record<string, RawSensorEntry> | null =
-      await sensorRes.json();
+    const rawData: Record<string, RawSensorEntry> | null = sensorSnap.exists()
+      ? (sensorSnap.val() as Record<string, RawSensorEntry>)
+      : null;
 
     if (!rawData) {
-      // Tidak ada data sensor dalam rentang ini
       return Response.json({
         session: logEntry,
         downsampled: [],
         raw: [],
         totalReadings: 0,
+        totalAnomalies: 0,
       });
     }
 
     // 6. Proses: bangun raw rows dan grup per-menit untuk downsampling
     const rawRows: RawRow[] = [];
-    // Map: menit-ke-N → array nilai
     const minuteGroups = new Map<
       number,
-      { temps: number[]; ts: number }
+      { temps: number[]; ts: number; hasAnomaly: boolean }
     >();
 
     for (const [key, entry] of Object.entries(rawData)) {
-      // Decode timestamp dari push-key
       const tsMs = pushKeyToTimestamp(key);
-
-      // Hitung menit relatif dari awal sesi
       const relMinute = Math.floor((tsMs - startMs) / 60_000);
 
       rawRows.push({
@@ -170,13 +135,9 @@ export async function GET(
       group.temps.push(entry.temperature_c);
     }
 
-    // Urutkan raw berdasarkan timestamp
     rawRows.sort((a, b) => a.timestampMs - b.timestampMs);
 
-    // ── Deteksi gap (perangkat mati) dan sisipkan entri anomali ──────────────
-    // Hitung interval median pengiriman data (biasanya ~5 detik)
-    // Gap dianggap anomali jika > 30 detik atau > 6× interval rata-rata
-    const GAP_THRESHOLD_MS = 30_000; // 30 detik
+    const GAP_THRESHOLD_MS = 30_000;
     const anomalyRows: RawRow[] = [];
 
     for (let i = 1; i < rawRows.length; i++) {
@@ -185,7 +146,6 @@ export async function GET(
       const gapMs = curr.timestampMs - prev.timestampMs;
 
       if (gapMs > GAP_THRESHOLD_MS) {
-        // Titik tengah gap — representasi waktu perangkat mati
         const midTs = Math.round((prev.timestampMs + curr.timestampMs) / 2);
         const relMinAnomaly = Math.floor((midTs - startMs) / 60_000);
         const anomalyKey = `ANOMALY-${midTs}`;
@@ -201,7 +161,6 @@ export async function GET(
           is_anomaly: true,
         });
 
-        // Tandai menit anomali di downsampling juga
         if (!minuteGroups.has(relMinAnomaly)) {
           minuteGroups.set(relMinAnomaly, { temps: [], ts: midTs, hasAnomaly: true });
         } else {
@@ -210,10 +169,8 @@ export async function GET(
       }
     }
 
-    // Gabungkan data normal + anomali, lalu urutkan ulang
     const allRows = [...rawRows, ...anomalyRows].sort((a, b) => a.timestampMs - b.timestampMs);
 
-    // 7. Bangun downsampled array
     const downsampled: DownsampledMinute[] = [];
     const sortedMinutes = Array.from(minuteGroups.keys()).sort((a, b) => a - b);
 
@@ -224,21 +181,20 @@ export async function GET(
       downsampled.push({
         minuteLabel: toWIBLabel(group.ts, "HH:MM"),
         relativeMinute: relMinute,
-        avgTemp: hasRealData ? avg(group.temps) : null as any,
-        minTemp: hasRealData ? Math.min(...group.temps) : null as any,
-        maxTemp: hasRealData ? Math.max(...group.temps) : null as any,
+        avgTemp: hasRealData ? avg(group.temps) : null,
+        minTemp: hasRealData ? Math.min(...group.temps) : null,
+        maxTemp: hasRealData ? Math.max(...group.temps) : null,
         count: group.temps.length,
         ...(group.hasAnomaly ? { status: "NO_DATA" } : {}),
       });
     }
 
-    // 8. Kembalikan response
     return Response.json({
       session: logEntry,
       downsampled,
       raw: allRows,
-      totalReadings: rawRows.length,     // jumlah data real (tidak termasuk anomali)
-      totalAnomalies: anomalyRows.length, // jumlah gap yang terdeteksi
+      totalReadings: rawRows.length,
+      totalAnomalies: anomalyRows.length,
     });
   } catch (err) {
     console.error("[API /sessions/[logId]/data]", err);

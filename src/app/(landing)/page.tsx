@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ref, get } from "firebase/database";
-import { db } from "@/lib/firebase";
 import {
   ArrowRight,
   Shield,
@@ -69,17 +67,13 @@ export default function Home() {
   useEffect(() => {
     const loadStats = async () => {
       try {
-        const logRef = ref(db, 'log_activity');
-        const snapshot = await get(logRef);
-        if (snapshot.exists()) {
-          const data = snapshot.val();
-          let w = 0;
-          let f = 0;
-          Object.values(data).forEach((b: any) => {
-            w += Number(b.berat_kg) || 0;
-            f += Number(b.bbm_liter) || 0;
+        const res = await fetch('/api/stats/public');
+        if (res.ok) {
+          const data = await res.json();
+          setStats({
+            totalWaste: Number(data.totalWaste) || 0,
+            totalFuel: Number(data.totalFuel) || 0,
           });
-          setStats({ totalWaste: w, totalFuel: f });
         }
       } catch (error) {
         console.error("Error loading stats:", error);
@@ -154,7 +148,7 @@ export default function Home() {
                 <source src="/video-proses-pirolisis.mp4" type="video/mp4" />
                 <source src="/video-proses-pirolisis.webm" type="video/webm" />
                 Browser Anda tidak mendukung tag video.
-              </video>
+              </video>{/*  */}
             </div>
           </motion.div>
 

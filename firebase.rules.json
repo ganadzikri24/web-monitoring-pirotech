@@ -1,40 +1,113 @@
 {
   "rules": {
+    ".read": false,
+    ".write": false,
+
+    "sensor_data": {
+      ".read": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')",
+      "$entryId": {
+        ".write": "(!data.exists() && newData.exists()) || (auth != null && auth.token.role === 'admin')",
+        ".validate": "!newData.exists() || (newData.hasChildren(['temperature_c', 'status']) && newData.child('temperature_c').isNumber() && newData.child('temperature_c').val() >= -50 && newData.child('temperature_c').val() <= 1500 && newData.child('status').isString() && newData.child('status').val().length > 0 && newData.child('status').val().length <= 50 && (!newData.hasChild('pressure_bar') || (newData.child('pressure_bar').isNumber() && newData.child('pressure_bar').val() >= -10 && newData.child('pressure_bar').val() <= 500)) && (!newData.hasChild('device_id') || (newData.child('device_id').isString() && newData.child('device_id').val().length <= 64)) && (!newData.hasChild('timestamp') || newData.child('timestamp').isNumber()))"
+      }
+    },
+
+    "batches": {
+      ".read": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')",
+      ".write": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')",
+      ".indexOn": ["status"]
+    },
+
+    "config": {
+      ".read": true,
+      ".write": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')",
+      "overheat_limit": {
+        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"
+      },
+      "warning_percent": {
+        ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100"
+      },
+      "push_enabled": {
+        ".validate": "newData.isBoolean()"
+      }
+    },
+
+    "control": {
+      ".read": true,
+      ".write": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')",
+      "buzzer": {
+        ".validate": "newData.isBoolean()"
+      }
+    },
+
+    "log_activity": {
+      ".read": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')",
+      ".write": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')"
+    },
+
+    "notifications": {
+      ".read": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')",
+      ".write": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')"
+    },
+
+    "users": {
+      ".read": "auth != null && auth.token.role === 'admin'",
+      "$uid": {
+        ".read": "auth != null && (auth.token.role === 'admin' || (auth.token.role === 'operator' && auth.uid === $uid))",
+        ".write": "auth != null && (auth.token.role === 'admin' || (auth.token.role === 'operator' && auth.uid === $uid))"
+      }
+    },
+
+    "monitoring": {
+      ".read": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')",
+      ".write": "auth != null && (auth.token.role === 'admin' || auth.token.iot === true)"
+    },
+
+    "contact": {
+      "messages": {
+        ".read": "auth != null && auth.token.role === 'admin'",
+        ".write": false
+      }
+    },
+
     "pirotech": {
+      "usernames": {
+        ".read": false,
+        ".write": false
+      },
       "latest": {
-        ".read": true,
-        ".write": "auth != null && auth.token.iot === true"
+        ".read": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')",
+        ".write": "auth != null && (auth.token.iot === true || auth.token.role === 'admin')"
       },
       "readings": {
-        ".read": true,
-        ".write": "auth != null && auth.token.iot === true"
+        ".read": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')",
+        ".write": "auth != null && (auth.token.iot === true || auth.token.role === 'admin')"
       },
       "batches": {
-        ".read": true,
-        ".write": "auth != null && (auth.token.role === 'admin' || auth.token.iot === true)"
+        ".read": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')",
+        ".write": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator' || auth.token.iot === true)"
       },
       "events": {
-        ".read": "auth != null",
-        ".write": "auth != null"
+        ".read": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')",
+        ".write": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')"
       },
       "commands": {
-        ".read": true,
+        ".read": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator' || auth.token.iot === true)",
         ".write": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')"
       },
       "config": {
-        ".read": true,
+        ".read": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator' || auth.token.iot === true)",
         ".write": "auth != null && auth.token.role === 'admin'"
       },
       "controls": {
-        ".read": true,
+        ".read": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator' || auth.token.iot === true)",
         ".write": "auth != null && auth.token.role === 'admin'"
       },
       "thresholds": {
-        ".read": true,
+        ".read": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator' || auth.token.iot === true)",
         ".write": "auth != null && auth.token.role === 'admin'"
       },
       "maintenance": {
-        ".read": "auth != null",
+        ".read": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')",
         ".write": "auth != null && auth.token.role === 'admin'"
       },
       "controlLog": {
@@ -42,49 +115,17 @@
         ".write": "auth != null && auth.token.role === 'admin'"
       },
       "notifications": {
-        ".read": "auth != null",
-        ".write": "auth != null"
+        ".read": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')",
+        ".write": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')"
       },
       "telemetry": {
-        ".read": "auth != null",
-        ".write": "auth != null && auth.token.iot === true"
+        ".read": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')",
+        ".write": "auth != null && (auth.token.iot === true || auth.token.role === 'admin')"
       },
       "sessions": {
-        ".read": "auth != null",
+        ".read": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')",
         ".write": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')"
       }
-    },
-    "contact": {
-      "messages": {
-        ".read": "auth != null && auth.token.role === 'admin'",
-        ".write": true
-      }
-    },
-    "monitoring": {
-      ".read": "auth != null",
-      ".write": true
-    },
-    "control": {
-      ".read": true,
-      ".write": "auth != null"
-    },
-    "users": {
-      ".read": "auth != null",
-      "$uid": {
-        ".write": "auth != null && (auth.uid === $uid || auth.token.role === 'admin')"
-      }
-    },
-    "sensor_data": {
-      ".read": "auth != null",
-      ".write": true
-    },
-    "log_activity": {
-      ".read": "auth != null",
-      ".write": "auth != null && (auth.token.role === 'admin' || auth.token.role === 'operator')"
-    },
-    "notifications": {
-      ".read": "auth != null",
-      ".write": "auth != null"
     }
   }
 }

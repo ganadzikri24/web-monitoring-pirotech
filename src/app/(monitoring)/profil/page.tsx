@@ -67,10 +67,20 @@ function ProfilContent() {
     }
   }, [activeTab, isAdmin]);
 
+  const getAuthHeaders = async (includeJson = false): Promise<Record<string, string>> => {
+    if (!user) throw new Error("Sesi tidak valid. Silakan login ulang.");
+    const token = await user.getIdToken();
+    return {
+      Authorization: `Bearer ${token}`,
+      ...(includeJson ? { "Content-Type": "application/json" } : {}),
+    };
+  };
+
   const fetchUsers = async () => {
     try {
       setLoadingUsers(true);
-      const res = await fetch("/api/users");
+      const headers = await getAuthHeaders();
+      const res = await fetch("/api/users", { headers });
       if (!res.ok) throw new Error("Gagal mengambil data pengguna");
       const data = await res.json();
       setUsers(data);
@@ -104,9 +114,10 @@ function ProfilContent() {
       const currentUsername = idTokenResult.claims.username || "";
       
       if (profileUsername !== currentUsername) {
+        const headers = await getAuthHeaders(true);
         const res = await fetch(`/api/users/${user.uid}`, {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify({ username: profileUsername }),
         });
         
@@ -124,8 +135,8 @@ function ProfilContent() {
         if (!currentPassword) {
           throw new Error("Masukkan password saat ini untuk mengganti password baru.");
         }
-        if (newPassword.length < 6) {
-          throw new Error("Password baru minimal 6 karakter.");
+        if (newPassword.length < 8) {
+          throw new Error("Password baru minimal 8 karakter.");
         }
         const credential = EmailAuthProvider.credential(user.email!, currentPassword);
         await reauthenticateWithCredential(user, credential);
@@ -170,16 +181,17 @@ function ProfilContent() {
       return;
     }
 
-    if (newUserPassword.length < 6) {
-      setUsersError("Password minimal 6 karakter.");
+    if (newUserPassword.length < 8) {
+      setUsersError("Password minimal 8 karakter.");
       setIsCreatingUser(false);
       return;
     }
 
     try {
+      const headers = await getAuthHeaders(true);
       const res = await fetch("/api/users", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ 
           email: newEmail, 
           password: newUserPassword, 
@@ -215,8 +227,10 @@ function ProfilContent() {
     setUsersMessage("");
 
     try {
+      const headers = await getAuthHeaders();
       const res = await fetch(`/api/users/${uid}`, {
         method: "DELETE",
+        headers,
       });
       
       if (!res.ok) {
@@ -236,9 +250,10 @@ function ProfilContent() {
     setUsersError("");
     setUsersMessage("");
     try {
+      const headers = await getAuthHeaders(true);
       const res = await fetch(`/api/users/${uid}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ role: newRole }),
       });
       

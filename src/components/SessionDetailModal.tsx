@@ -31,18 +31,16 @@ export default function SessionDetailModal({ logId, onClose }: SessionDetailModa
         setLoading(true);
         setError(null);
 
-        // Get ID token from current user
-        const user = auth.currentUser;
-        let idToken = "";
-        if (user) {
-          idToken = await user.getIdToken();
-        } else if (process.env.NEXT_PUBLIC_USE_MOCK_AUTH !== "true") {
+        // Get ID token from current user (wajib login)
+        const user = auth?.currentUser;
+        if (!user) {
           throw new Error("User not authenticated");
         }
+        const idToken = await user.getIdToken();
 
         const res = await fetch(`/api/sessions/${encodeURIComponent(logId)}/data`, {
           headers: {
-            ...(idToken ? { Authorization: `Bearer ${idToken}` } : {})
+            Authorization: `Bearer ${idToken}`,
           },
         });
 

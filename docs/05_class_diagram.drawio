@@ -1,0 +1,141 @@
+<mxfile host="app.diagrams.net" modified="2026-10-22T02:00:00.000Z" agent="Pirotech" version="24.0" type="device">
+  <diagram id="cd-01" name="Class Diagram">
+    <mxGraphModel dx="1800" dy="1400" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="1400" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="t1" value="&lt;b&gt;UML CLASS DIAGRAM — SISTEM PIROTECH&lt;/b&gt;&lt;br&gt;Tipe Data, Interface, Hook, dan Utilitas" style="text;html=1;align=center;fontSize=15;fontColor=#1a1a1a;" vertex="1" parent="1">
+          <mxGeometry x="400" y="10" width="1000" height="40" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== CLASS: Reading ===== -->
+        <mxCell id="c-reading" value="&lt;b&gt;&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;/b&gt;&lt;br&gt;&lt;b&gt;Reading&lt;/b&gt;&lt;hr&gt;&lt;div style='text-align:left;font-size:10px;padding:4px'&gt;+ ts: number&lt;br&gt;+ tempC: number&lt;br&gt;+ pressureKPa?: number&lt;br&gt;+ status?: ProcessStatus&lt;br&gt;+ durationSec?: number&lt;/div&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=50;fillColor=#E3F2FD;strokeColor=#1565C0;html=1;whiteSpace=wrap;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="80" width="200" height="150" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== CLASS: Batch ===== -->
+        <mxCell id="c-batch" value="&lt;b&gt;&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;/b&gt;&lt;br&gt;&lt;b&gt;Batch&lt;/b&gt;&lt;hr&gt;&lt;div style='text-align:left;font-size:10px;padding:4px'&gt;+ startTs: number&lt;br&gt;+ endTs?: number&lt;br&gt;+ wasteKg: number&lt;br&gt;+ fuelLiters?: number&lt;br&gt;+ plasticType?: string&lt;br&gt;+ avgTempC?: number&lt;br&gt;+ maxTempC?: number&lt;br&gt;+ status: 'running' | 'paused' | 'completed' | 'aborted'&lt;br&gt;+ pausedAt?: number&lt;br&gt;+ accumulatedMs?: number&lt;/div&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=50;fillColor=#E8F5E9;strokeColor=#2E7D32;html=1;whiteSpace=wrap;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="280" y="80" width="280" height="230" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== CLASS: MonitoringData ===== -->
+        <mxCell id="c-monitoring" value="&lt;b&gt;&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;/b&gt;&lt;br&gt;&lt;b&gt;MonitoringData&lt;/b&gt;&lt;hr&gt;&lt;div style='text-align:left;font-size:10px;padding:4px'&gt;+ suhu: number&lt;br&gt;+ tekanan: number&lt;br&gt;+ status: string&lt;/div&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=50;fillColor=#E3F2FD;strokeColor=#1565C0;html=1;whiteSpace=wrap;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="80" width="200" height="130" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== CLASS: ConfigData ===== -->
+        <mxCell id="c-config" value="&lt;b&gt;&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;/b&gt;&lt;br&gt;&lt;b&gt;ConfigData&lt;/b&gt;&lt;hr&gt;&lt;div style='text-align:left;font-size:10px;padding:4px'&gt;+ overheat_limit: number&lt;br&gt;+ warning_percent: number&lt;br&gt;+ push_enabled?: boolean&lt;/div&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=50;fillColor=#FFF3E0;strokeColor=#E65100;html=1;whiteSpace=wrap;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="840" y="80" width="220" height="130" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== CLASS: Controls ===== -->
+        <mxCell id="c-controls" value="&lt;b&gt;&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;/b&gt;&lt;br&gt;&lt;b&gt;Controls&lt;/b&gt;&lt;hr&gt;&lt;div style='text-align:left;font-size:10px;padding:4px'&gt;+ buzzer: boolean&lt;br&gt;+ lastUpdatedBy: string&lt;/div&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=50;fillColor=#E3F2FD;strokeColor=#1565C0;html=1;whiteSpace=wrap;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="80" width="200" height="120" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== CLASS: NotificationData ===== -->
+        <mxCell id="c-notif" value="&lt;b&gt;&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;/b&gt;&lt;br&gt;&lt;b&gt;NotificationData&lt;/b&gt;&lt;hr&gt;&lt;div style='text-align:left;font-size:10px;padding:4px'&gt;+ id?: string&lt;br&gt;+ title: string&lt;br&gt;+ message: string&lt;br&gt;+ type: 'info' | 'warning' | 'success' | 'critical'&lt;br&gt;+ timestamp: number&lt;br&gt;+ targetId?: string&lt;/div&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=50;fillColor=#F3E5F5;strokeColor=#7B1FA2;html=1;whiteSpace=wrap;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="1340" y="80" width="280" height="170" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== CLASS: NotificationSettings ===== -->
+        <mxCell id="c-notifsettings" value="&lt;b&gt;&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;/b&gt;&lt;br&gt;&lt;b&gt;NotificationSettings&lt;/b&gt;&lt;hr&gt;&lt;div style='text-align:left;font-size:10px;padding:4px'&gt;+ warningPercent: number&lt;br&gt;+ enableFCM: boolean&lt;br&gt;+ enableEmail: boolean&lt;/div&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=50;fillColor=#FFF3E0;strokeColor=#E65100;html=1;whiteSpace=wrap;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="1340" y="280" width="220" height="130" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== ENUM: ProcessStatus ===== -->
+        <mxCell id="c-processstatus" value="&lt;b&gt;&amp;lt;&amp;lt;enum&amp;gt;&amp;gt;&lt;/b&gt;&lt;br&gt;&lt;b&gt;ProcessStatus&lt;/b&gt;&lt;hr&gt;&lt;div style='text-align:left;font-size:10px;padding:4px'&gt;IDLE&lt;br&gt;HEATING&lt;br&gt;PYROLYSIS&lt;br&gt;COOLING&lt;/div&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=50;fillColor=#FCE4EC;strokeColor=#C62828;html=1;whiteSpace=wrap;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="280" width="160" height="130" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== ENUM: UserRole ===== -->
+        <mxCell id="c-userrole" value="&lt;b&gt;&amp;lt;&amp;lt;enum&amp;gt;&amp;gt;&lt;/b&gt;&lt;br&gt;&lt;b&gt;UserRole&lt;/b&gt;&lt;hr&gt;&lt;div style='text-align:left;font-size:10px;padding:4px'&gt;admin&lt;br&gt;operator&lt;br&gt;null&lt;/div&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=50;fillColor=#FCE4EC;strokeColor=#C62828;html=1;whiteSpace=wrap;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="240" y="340" width="140" height="120" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== CLASS: Thresholds ===== -->
+        <mxCell id="c-thresholds" value="&lt;b&gt;&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;/b&gt;&lt;br&gt;&lt;b&gt;Thresholds&lt;/b&gt;&lt;hr&gt;&lt;div style='text-align:left;font-size:10px;padding:4px'&gt;+ buzzer: { enabled: boolean, tempMax: number }&lt;/div&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=50;fillColor=#FFF3E0;strokeColor=#E65100;html=1;whiteSpace=wrap;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="250" width="200" height="100" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== UTILITY: firebaseUtils ===== -->
+        <mxCell id="c-fbutils" value="&lt;b&gt;&amp;lt;&amp;lt;utility&amp;gt;&amp;gt;&lt;/b&gt;&lt;br&gt;&lt;b&gt;firebaseUtils&lt;/b&gt;&lt;hr&gt;&lt;div style='text-align:left;font-size:10px;padding:4px'&gt;+ listenToMonitoring(cb): Unsubscribe&lt;br&gt;+ listenToConfig(cb): Unsubscribe&lt;br&gt;+ updateConfig(updates): boolean&lt;br&gt;+ listenToBuzzer(cb): Unsubscribe&lt;br&gt;+ setBuzzerState(isOn): boolean&lt;br&gt;+ getRunningFirebaseBatch(): Batch|null&lt;br&gt;+ listenToRunningBatch(cb): Unsubscribe&lt;br&gt;+ startFirebaseBatch(weight, type, userId, username): Batch&lt;br&gt;+ pauseFirebaseBatch(batchId, ms): boolean&lt;br&gt;+ resumeFirebaseBatch(batchId): boolean&lt;br&gt;+ stopFirebaseBatch(batchId, ms, fuel, weight, type, origStart): boolean&lt;br&gt;+ syncMissingLogs(): void&lt;br&gt;+ pushNotification(title, msg, type, targetId): void&lt;br&gt;+ listenToNotifications(limit, uid, email, isAdmin, cb): Unsubscribe&lt;/div&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=50;fillColor=#DCEDC8;strokeColor=#33691E;html=1;whiteSpace=wrap;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="480" width="400" height="310" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== UTILITY: calculations ===== -->
+        <mxCell id="c-calc" value="&lt;b&gt;&amp;lt;&amp;lt;utility&amp;gt;&amp;gt;&lt;/b&gt;&lt;br&gt;&lt;b&gt;calculations&lt;/b&gt;&lt;hr&gt;&lt;div style='text-align:left;font-size:10px;padding:4px'&gt;+ calculateEstimatedYield(weightKg, plasticTypeId):&lt;br&gt;&amp;nbsp;&amp;nbsp;{ fuelLiters, residueKg, yieldRate }&lt;br&gt;+ calculateEconomicValue(fuelLiters): number&lt;br&gt;+ calculateEmissionsSaved(weightKg): number&lt;/div&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=50;fillColor=#DCEDC8;strokeColor=#33691E;html=1;whiteSpace=wrap;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="480" y="480" width="320" height="150" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== HOOK: useRole ===== -->
+        <mxCell id="c-userole" value="&lt;b&gt;&amp;lt;&amp;lt;React Hook&amp;gt;&amp;gt;&lt;/b&gt;&lt;br&gt;&lt;b&gt;useRole()&lt;/b&gt;&lt;hr&gt;&lt;div style='text-align:left;font-size:10px;padding:4px'&gt;- role: UserRole&lt;br&gt;- username: string&lt;br&gt;- loading: boolean&lt;br&gt;- user: User | null&lt;br&gt;&lt;hr&gt;+ return: { role, username, loading, isAdmin, user }&lt;/div&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=50;fillColor=#E1BEE7;strokeColor=#7B1FA2;html=1;whiteSpace=wrap;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="840" y="480" width="250" height="170" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== UTILITY: db ===== -->
+        <mxCell id="c-db" value="&lt;b&gt;&amp;lt;&amp;lt;utility&amp;gt;&amp;gt;&lt;/b&gt;&lt;br&gt;&lt;b&gt;db&lt;/b&gt;&lt;hr&gt;&lt;div style='text-align:left;font-size:10px;padding:4px'&gt;+ subscribeToLatest(cb): Unsubscribe&lt;br&gt;+ updateControls(controls, uid): void&lt;br&gt;+ updateThresholds(thresholds): void&lt;/div&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=50;fillColor=#DCEDC8;strokeColor=#33691E;html=1;whiteSpace=wrap;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="1130" y="480" width="260" height="140" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== COMPONENT CLASSES ===== -->
+        <mxCell id="comp-group" value="&lt;b&gt;KOMPONEN REACT (Client-Side)&lt;/b&gt;" style="swimlane;startSize=25;fillColor=#F5F5F5;strokeColor=#9E9E9E;fontStyle=1;fontSize=12;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="830" width="1580" height="300" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="comp-dash" value="&lt;b&gt;DashboardPage&lt;/b&gt;&lt;br&gt;&lt;font size='1'&gt;state: monitoringData, config,&lt;br&gt;runningBatch, showWarning&lt;br&gt;uses: listenToMonitoring,&lt;br&gt;listenToConfig, listenToRunningBatch&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="comp-group">
+          <mxGeometry x="20" y="40" width="180" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp-overview" value="&lt;b&gt;OverviewPage&lt;/b&gt;&lt;br&gt;&lt;font size='1'&gt;state: weight, type, batch&lt;br&gt;uses: listenToRunningBatch,&lt;br&gt;startFirebaseBatch, pauseFirebaseBatch,&lt;br&gt;resumeFirebaseBatch, stopFirebaseBatch&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=10;" vertex="1" parent="comp-group">
+          <mxGeometry x="220" y="40" width="200" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp-log" value="&lt;b&gt;LogActivityTable&lt;/b&gt;&lt;br&gt;&lt;font size='1'&gt;state: logs, search,&lt;br&gt;sortField, filterDate&lt;br&gt;Modal: SessionDetailModal&lt;br&gt;uses: Firebase log_activity query&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="comp-group">
+          <mxGeometry x="440" y="40" width="180" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp-session" value="&lt;b&gt;SessionDetailModal&lt;/b&gt;&lt;br&gt;&lt;font size='1'&gt;props: logId, onClose&lt;br&gt;fetch: /api/sessions/[logId]/data&lt;br&gt;displays: downsampled chart,&lt;br&gt;raw data, anomaly detection&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontSize=10;" vertex="1" parent="comp-group">
+          <mxGeometry x="640" y="40" width="190" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp-buzzer" value="&lt;b&gt;BuzzerControl&lt;/b&gt;&lt;br&gt;&lt;font size='1'&gt;uses: listenToBuzzer,&lt;br&gt;setBuzzerState&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=10;" vertex="1" parent="comp-group">
+          <mxGeometry x="850" y="40" width="140" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp-chart" value="&lt;b&gt;RealtimeChart&lt;/b&gt;&lt;br&gt;&lt;font size='1'&gt;Recharts LineChart&lt;br&gt;subscribe sensor_data&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=10;" vertex="1" parent="comp-group">
+          <mxGeometry x="1010" y="40" width="140" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp-waste" value="&lt;b&gt;WasteInputForm&lt;/b&gt;&lt;br&gt;&lt;font size='1'&gt;props: weight, setWeight,&lt;br&gt;type, setType, disabled&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=10;" vertex="1" parent="comp-group">
+          <mxGeometry x="20" y="160" width="160" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp-est" value="&lt;b&gt;EstimationCard&lt;/b&gt;&lt;br&gt;&lt;font size='1'&gt;props: fuelLiters,&lt;br&gt;residueKg&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=10;" vertex="1" parent="comp-group">
+          <mxGeometry x="200" y="160" width="140" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp-stats" value="&lt;b&gt;StatisticsPanel&lt;/b&gt;&lt;br&gt;&lt;font size='1'&gt;aggregate from log_activity:&lt;br&gt;total weight, fuel, emissions&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="comp-group">
+          <mxGeometry x="360" y="160" width="170" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp-threshold" value="&lt;b&gt;ThresholdConfig&lt;/b&gt;&lt;br&gt;&lt;font size='1'&gt;admin only config panel&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontSize=10;" vertex="1" parent="comp-group">
+          <mxGeometry x="550" y="160" width="150" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp-notifpanel" value="&lt;b&gt;NotificationPanel&lt;/b&gt;&lt;br&gt;&lt;font size='1'&gt;notification preferences&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontSize=10;" vertex="1" parent="comp-group">
+          <mxGeometry x="720" y="160" width="150" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp-sidebar" value="&lt;b&gt;Sidebar&lt;/b&gt;&lt;br&gt;&lt;font size='1'&gt;navigation menu&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#9E9E9E;fontSize=10;" vertex="1" parent="comp-group">
+          <mxGeometry x="890" y="160" width="120" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp-topbar" value="&lt;b&gt;Topbar&lt;/b&gt;&lt;br&gt;&lt;font size='1'&gt;user info, logout, notif badge&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#9E9E9E;fontSize=10;" vertex="1" parent="comp-group">
+          <mxGeometry x="1030" y="160" width="150" height="50" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== RELATIONSHIPS ===== -->
+        <mxCell id="r1" value="uses" style="endArrow=open;dashed=1;strokeColor=#666666;fontSize=9;" edge="1" source="c-reading" target="c-processstatus" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r2" value="uses" style="endArrow=open;dashed=1;strokeColor=#666666;fontSize=9;" edge="1" source="c-userole" target="c-userrole" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r3" value="uses" style="endArrow=open;dashed=1;strokeColor=#666666;fontSize=9;" edge="1" source="c-fbutils" target="c-batch" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r4" value="uses" style="endArrow=open;dashed=1;strokeColor=#666666;fontSize=9;" edge="1" source="c-fbutils" target="c-monitoring" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r5" value="uses" style="endArrow=open;dashed=1;strokeColor=#666666;fontSize=9;" edge="1" source="c-fbutils" target="c-config" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r6" value="uses" style="endArrow=open;dashed=1;strokeColor=#666666;fontSize=9;" edge="1" source="c-fbutils" target="c-notif" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r7" value="uses" style="endArrow=open;dashed=1;strokeColor=#666666;fontSize=9;" edge="1" source="c-db" target="c-controls" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r8" value="uses" style="endArrow=open;dashed=1;strokeColor=#666666;fontSize=9;" edge="1" source="c-db" target="c-thresholds" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r9" value="uses" style="endArrow=open;dashed=1;strokeColor=#666666;fontSize=9;" edge="1" source="c-calc" target="c-batch" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

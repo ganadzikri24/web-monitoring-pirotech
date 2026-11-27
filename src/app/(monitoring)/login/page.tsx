@@ -6,7 +6,7 @@ import { Lock, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import Logo from "@/components/Logo";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { getLandingUrl } from "@/lib/urls";
 
@@ -40,6 +40,16 @@ export default function LoginPage() {
       }
 
       const userCredential = await signInWithEmailAndPassword(auth, loginEmail, password);
+      const idTokenResult = await userCredential.user.getIdTokenResult();
+      const claimRole = idTokenResult.claims.role;
+
+      if (claimRole !== "admin" && claimRole !== "operator") {
+        await signOut(auth);
+        setError(true);
+        setLoading(false);
+        return;
+      }
+
       const uid = userCredential.user.uid;
       
       // Kirim notifikasi login
