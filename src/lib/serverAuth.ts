@@ -82,8 +82,8 @@ export async function requireAuthorizedUser(
         token: decoded,
       },
     };
-  } catch (err: any) {
-    const code = err?.code || '';
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code || '';
     if (code === 'auth/id-token-revoked' || code === 'auth/user-disabled') {
       return {
         error: NextResponse.json(

@@ -40,9 +40,9 @@ export async function DELETE(request: Request, props: { params: Promise<{ uid: s
     await auth.deleteUser(uid);
 
     return NextResponse.json({ message: 'Pengguna berhasil dihapus.' });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[API DELETE /api/users/[uid]]', error);
-    if (error?.code === 'auth/user-not-found') {
+    if ((error as { code?: string })?.code === 'auth/user-not-found') {
       return NextResponse.json({ error: 'Pengguna tidak ditemukan.' }, { status: 404 });
     }
     return NextResponse.json({ error: 'Gagal menghapus pengguna.' }, { status: 500 });
@@ -142,9 +142,9 @@ export async function PATCH(request: Request, props: { params: Promise<{ uid: st
     await auth.setCustomUserClaims(uid, newClaims);
 
     return NextResponse.json({ message: 'Profil berhasil diperbarui.', claims: newClaims });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[API PATCH /api/users/[uid]]', error);
-    if (error?.code === 'auth/user-not-found') {
+    if ((error as { code?: string })?.code === 'auth/user-not-found') {
       return NextResponse.json({ error: 'Pengguna tidak ditemukan.' }, { status: 404 });
     }
     return NextResponse.json({ error: 'Gagal memperbarui profil.' }, { status: 500 });

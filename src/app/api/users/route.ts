@@ -90,9 +90,9 @@ export async function POST(request: Request) {
       },
       { status: 201 }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[API POST /api/users]', error);
-    const code = error?.code || '';
+    const code = (error as { code?: string })?.code || '';
     if (code === 'auth/email-already-exists') {
       return NextResponse.json({ error: 'Email sudah terdaftar.' }, { status: 400 });
     }

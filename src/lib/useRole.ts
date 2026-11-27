@@ -9,12 +9,11 @@ export type UserRole = 'admin' | 'operator' | null;
 export const useRole = () => {
   const [role, setRole] = useState<UserRole>(null);
   const [username, setUsername] = useState<string>('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(auth));
   const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
     if (!auth) {
-      setLoading(false);
       return;
     }
 

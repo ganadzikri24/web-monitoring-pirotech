@@ -16,8 +16,8 @@ export async function GET() {
     let totalFuel = 0;
 
     if (snapshot.exists()) {
-      const data = snapshot.val() as Record<string, any>;
-      Object.values(data).forEach((entry: any) => {
+      const data = snapshot.val() as Record<string, { berat_kg?: unknown; bbm_liter?: unknown }>;
+      Object.values(data).forEach((entry) => {
         totalWaste += Number(entry?.berat_kg) || 0;
         totalFuel += Number(entry?.bbm_liter) || 0;
       });
