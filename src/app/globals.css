@@ -3,6 +3,7 @@
 
 /* ── Light Mode (default) ── */
 :root {
+  --font-jakarta: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --background: #F1F5F0;
   --foreground: #1a2e1a;
   --card-bg: #ffffff;
